@@ -994,7 +994,7 @@ const navigation = [
           {
             label: "Career Readiness",
             description: "Identify gaps and become job-ready.",
-            href: "/solutions/career-readiness",
+            href: "/career-readiness",
             icon: "✦",
           },
         ],
