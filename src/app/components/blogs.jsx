@@ -756,7 +756,7 @@
 
 
 "use client";
-
+import TopNav from "./topnav";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -906,6 +906,7 @@ export default function BlogsPage() {
   return (
     <main className="min-h-screen overflow-hidden bg-white text-slate-900">
       {/* Editorial intro */}
+      <TopNav/>
       <section className="relative">
         <div className="pointer-events-none absolute -right-16 -top-28 h-72 w-72 rounded-full border-[35px] border-blue-50/80" />
 

@@ -1,6 +1,8 @@
 
 "use client";
 import { useAuth } from "@/app/context/auth.context";
+import TopNav from "../topnav";
+import Footer from "../footer";
 import { useState } from "react";
 import {
   ArrowUpRight,
@@ -77,7 +79,7 @@ export default function ContactPage() {
 
   return (
     <main className="min-h-[calc(100svh-110px)] bg-[#F5F7FC] text-[#111827]">
-
+      <TopNav/>
       <section className="relative flex min-h-[calc(100svh-110px)] items-center overflow-hidden px-4 py-5 sm:px-6 lg:px-10">
 
         {/* Background effects */}
@@ -376,6 +378,7 @@ export default function ContactPage() {
 
         </div>
       </section>
+      <Footer/>
     </main>
   );
 }
