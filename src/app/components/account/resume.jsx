@@ -1,361 +1,356 @@
+
 "use client";
 
 import { useRef, useState } from "react";
 
-function FileIcon() {
+function PdfIcon() {
   return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg width="23" height="23" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="1.7"
+      strokeLinecap="round" strokeLinejoin="round">
       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
       <path d="M14 2v6h6" />
-      <path d="M8 13h8" />
-      <path d="M8 17h5" />
+      <path d="M8 13h8M8 17h5" />
+    </svg>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="1.8"
+      strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" />
+    </svg>
+  );
+}
+
+function PlusIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2"
+      strokeLinecap="round">
+      <path d="M12 5v14M5 12h14" />
     </svg>
   );
 }
 
 function ExternalIcon() {
   return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M14 3h7v7" />
-      <path d="M10 14 21 3" />
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="1.8"
+      strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14 3h7v7M10 14 21 3" />
       <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5" />
     </svg>
   );
 }
 
-function UploadIcon() {
+function FileCard({ file, onDelete }) {
   return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 16V4" />
-      <path d="m7 9 5-5 5 5" />
-      <path d="M5 20h14" />
-    </svg>
+    <div className="group relative rounded-xl border border-slate-200 bg-white p-4 transition hover:border-blue-200 hover:shadow-[0_4px_16px_rgba(15,23,42,0.05)]">
+
+      <button
+        type="button"
+        onClick={onDelete}
+        title="Remove file"
+        className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-500"
+      >
+        <TrashIcon />
+      </button>
+
+      <div className="flex items-center gap-3 pr-7">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-600">
+          <PdfIcon />
+        </div>
+
+        <div className="min-w-0">
+          <p className="truncate text-[13px] font-semibold text-slate-800">
+            {file.name}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-400">
+            {file.size} <span className="mx-1">•</span> {file.date}
+          </p>
+        </div>
+      </div>
+    </div>
   );
 }
 
-function InfoIcon() {
+function FileSection({
+  title,
+  description,
+  files,
+  onAdd,
+  onDelete,
+  inputRef,
+  accept,
+  emptyText,
+}) {
   return (
-    <svg
-      width="17"
-      height="17"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 11v5" />
-      <path d="M12 8h.01" />
-    </svg>
-  );
-}
+    <div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="text-[14px] font-semibold text-slate-700">
+            {title}
+            <span className="ml-2 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
+              {files.length}
+            </span>
+          </h3>
+          <p className="mt-1 text-[12px] text-slate-400">
+            {description}
+          </p>
+        </div>
 
-function CheckIcon() {
-  return (
-    <svg
-      width="15"
-      height="15"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="m5 12 4 4L19 6" />
-    </svg>
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          className="flex h-[36px] items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3.5 text-[12px] font-semibold text-blue-700 transition hover:bg-blue-100"
+        >
+          <PlusIcon />
+          Add {title === "Resumes" ? "Resume" : "JD"}
+        </button>
+
+        <input
+          ref={inputRef}
+          type="file"
+          accept={accept}
+          multiple
+          className="hidden"
+          onChange={onAdd}
+        />
+      </div>
+
+      {files.length > 0 ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {files.map((file) => (
+            <FileCard
+              key={file.id}
+              file={file}
+              onDelete={() => onDelete(file.id)}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-4 py-7 text-center">
+          <p className="text-[13px] font-medium text-slate-500">
+            {emptyText}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-400">
+            Click the Add button to get started
+          </p>
+        </div>
+      )}
+    </div>
   );
 }
 
 export default function ResumeProfessionalLinks() {
-  const fileInputRef = useRef(null);
+  const resumeInputRef = useRef(null);
+  const jdInputRef = useRef(null);
 
-  const [resume, setResume] = useState({
-    name: "Alex_Johnson_Resume.pdf",
-    size: "1.8 MB",
-    date: "Uploaded Sep 12, 2026",
-  });
+  const [resumes, setResumes] = useState([]);
+  const [jds, setJds] = useState([]);
 
-  const [linkedin, setLinkedin] = useState(
-    "https://linkedin.com/in/alexjohnson"
-  );
+  const [links, setLinks] = useState([
+    { id: 1, platform: "LinkedIn", url: "" },
+    { id: 2, platform: "GitHub", url: "" },
+    { id: 3, platform: "LeetCode", url: "" },
+    { id: 4, platform: "Portfolio", url: "" },
+  ]);
 
-  const [github, setGithub] = useState(
-    "https://github.com/alexjohnson"
-  );
+  const [customPlatform, setCustomPlatform] = useState("");
+  const [showCustom, setShowCustom] = useState(false);
 
-  const [saved, setSaved] = useState(false);
+  const addFiles = (event, type) => {
+    const selected = Array.from(event.target.files || []);
 
-  const handleResumeChange = (event) => {
-    const file = event.target.files?.[0];
-
-    if (!file) return;
-
-    if (file.type !== "application/pdf") {
-      alert("Please select a PDF file.");
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      alert("Resume must be smaller than 5 MB.");
-      return;
-    }
-
-    const sizeInMB = (file.size / (1024 * 1024)).toFixed(1);
-
-    setResume({
+    const formatted = selected.map((file) => ({
+      id: `${Date.now()}-${Math.random()}`,
       name: file.name,
-      size: `${sizeInMB} MB`,
-      date: "Selected just now",
-    });
+      size: file.size >= 1024 * 1024
+        ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
+        : `${(file.size / 1024).toFixed(0)} KB`,
+      date: "Added just now",
+      file,
+    }));
 
-    setSaved(false);
+    if (type === "resume") {
+      setResumes((prev) => [...prev, ...formatted]);
+    } else {
+      setJds((prev) => [...prev, ...formatted]);
+    }
+
+    event.target.value = "";
   };
 
-  const handleViewResume = () => {
-    alert("Resume preview would open here.");
+  const updateLink = (id, url) => {
+    setLinks((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, url } : item
+      )
+    );
   };
 
-  const handleSave = () => {
-    setSaved(true);
+  const addCustomLink = () => {
+    if (!customPlatform.trim()) return;
 
-    setTimeout(() => {
-      setSaved(false);
-    }, 3500);
-  };
+    setLinks((prev) => [
+      ...prev,
+      {
+        id: Date.now(),
+        platform: customPlatform.trim(),
+        url: "",
+      },
+    ]);
 
-  const handleCancel = () => {
-    setLinkedin("https://linkedin.com/in/alexjohnson");
-    setGithub("https://github.com/alexjohnson");
-    setSaved(false);
+    setCustomPlatform("");
+    setShowCustom(false);
   };
 
   return (
     <section className="w-full">
-      {/* Header */}
+
       <div className="mb-5">
         <h2 className="text-[20px] font-bold tracking-[-0.02em] text-slate-900">
           Resume & Professional Links
         </h2>
-
         <p className="mt-1.5 max-w-2xl text-[14px] leading-6 text-slate-500">
-          Keep your resume and professional profiles updated for
-          personalized interview preparation.
+          Manage your resumes, job descriptions, and professional profiles
+          for personalized interview preparation.
         </p>
       </div>
 
-      {/* Main Card */}
       <div className="rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.04)]">
-        <div className="p-5 sm:p-6 lg:p-7">
-          {/* Resume */}
+
+        <div className="space-y-7 p-5 sm:p-6 lg:p-7">
+
+          <FileSection
+            title="Resumes"
+            description="Add and manage multiple versions of your resume."
+            files={resumes}
+            inputRef={resumeInputRef}
+            accept=".pdf,application/pdf"
+            emptyText="No resumes added yet"
+            onAdd={(e) => addFiles(e, "resume")}
+            onDelete={(id) => setResumes((prev) => prev.filter((f) => f.id !== id))}
+          />
+
+          <div className="h-px bg-slate-100" />
+
+          <FileSection
+            title="Job Descriptions"
+            description="Add JDs for the roles you are preparing for."
+            files={jds}
+            inputRef={jdInputRef}
+            accept=".pdf,.doc,.docx,.txt"
+            emptyText="No job descriptions added yet"
+            onAdd={(e) => addFiles(e, "jd")}
+            onDelete={(id) => setJds((prev) => prev.filter((f) => f.id !== id))}
+          />
+
+          <div className="h-px bg-slate-100" />
+
+          {/* Professional Profiles */}
           <div>
-            <div className="mb-2.5 flex items-center justify-between gap-3">
-              <label className="text-[13px] font-semibold text-slate-700">
-                Default Resume
-              </label>
-
-              <span className="text-[12px] text-slate-400">
-                PDF only • Max 5 MB
-              </span>
-            </div>
-
-            {resume ? (
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex min-w-0 items-center gap-3.5">
-                    {/* PDF Icon */}
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-600">
-                      <FileIcon />
-                    </div>
-
-                    <div className="min-w-0">
-                      <p className="truncate text-[14px] font-semibold text-slate-800">
-                        {resume.name}
-                      </p>
-
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-slate-400">
-                        <span>{resume.size}</span>
-                        <span className="hidden sm:inline">•</span>
-                        <span>{resume.date}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleViewResume}
-                      className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-[12px] font-semibold text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
-                    >
-                      View Resume
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="rounded-lg border border-blue-100 bg-blue-50 px-3.5 py-2 text-[12px] font-semibold text-blue-700 transition hover:bg-blue-100"
-                    >
-                      Replace
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="flex min-h-[150px] w-full flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-5 py-8 text-center transition hover:border-blue-400 hover:bg-blue-50/40"
-              >
-                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                  <UploadIcon />
-                </div>
-
-                <span className="text-[14px] font-semibold text-slate-700">
-                  Upload Resume
-                </span>
-
-                <span className="mt-1 text-[12px] text-slate-400">
-                  PDF only • Max 5 MB
-                </span>
-              </button>
-            )}
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/pdf,.pdf"
-              onChange={handleResumeChange}
-              className="hidden"
-            />
-
-            {/* Resume Info */}
-            <div className="mt-3 flex items-start gap-2.5 rounded-xl bg-blue-50/70 px-4 py-3 text-[12px] leading-5 text-blue-700">
-              <span className="mt-0.5 shrink-0 text-blue-600">
-                <InfoIcon />
-              </span>
-
-              <p>
-                Your resume helps AI personalize interview questions around
-                your experience, projects, and technical skills.
+            <div className="mb-4">
+              <h3 className="text-[14px] font-semibold text-slate-700">
+                Professional Profiles
+              </h3>
+              <p className="mt-1 text-[12px] text-slate-400">
+                Add links to your coding profiles and online presence.
               </p>
             </div>
-          </div>
 
-          {/* Divider */}
-          <div className="my-7 h-px bg-slate-100" />
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              {links.map((link) => (
+                <div key={link.id}>
+                  <div className="mb-2 flex items-center justify-between">
+                    <label className="text-[13px] font-semibold text-slate-700">
+                      {link.platform}
+                    </label>
 
-          {/* Professional Links */}
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            {/* LinkedIn */}
-            <div>
-              <label
-                htmlFor="linkedin-profile"
-                className="mb-2.5 block text-[13px] font-semibold text-slate-700"
-              >
-                LinkedIn Profile
-              </label>
+                    <button
+                      type="button"
+                      onClick={() => setLinks((prev) => prev.filter((l) => l.id !== link.id))}
+                      className="text-slate-400 transition hover:text-red-500"
+                      title="Remove platform"
+                    >
+                      <TrashIcon />
+                    </button>
+                  </div>
 
-              <div className="relative">
-                <input
-                  id="linkedin-profile"
-                  type="url"
-                  value={linkedin}
-                  onChange={(e) => {
-                    setLinkedin(e.target.value);
-                    setSaved(false);
-                  }}
-                  placeholder="https://linkedin.com/in/yourname"
-                  className="h-[48px] w-full rounded-xl border border-slate-200 bg-white px-4 pr-11 text-[13px] text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-50"
-                />
+                  <div className="relative">
+                    <input
+                      type="url"
+                      value={link.url}
+                      onChange={(e) => updateLink(link.id, e.target.value)}
+                      placeholder={`https://your-${link.platform.toLowerCase()}-profile.com`}
+                      className="h-[48px] w-full rounded-xl border border-slate-200 bg-white px-4 pr-11 text-[13px] text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-50"
+                    />
 
-                <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">
-                  <ExternalIcon />
-                </span>
-              </div>
+                    <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">
+                      <ExternalIcon />
+                    </span>
+                  </div>
+                </div>
+              ))}
             </div>
 
-            {/* GitHub */}
-            <div>
-              <label
-                htmlFor="github-profile"
-                className="mb-2.5 block text-[13px] font-semibold text-slate-700"
-              >
-                GitHub Profile
-              </label>
-
-              <div className="relative">
-                <input
-                  id="github-profile"
-                  type="url"
-                  value={github}
-                  onChange={(e) => {
-                    setGithub(e.target.value);
-                    setSaved(false);
-                  }}
-                  placeholder="https://github.com/yourusername"
-                  className="h-[48px] w-full rounded-xl border border-slate-200 bg-white px-4 pr-11 text-[13px] text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-50"
-                />
-
-                <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">
-                  <ExternalIcon />
-                </span>
-              </div>
+            <div className="mt-5">
+              {showCustom ? (
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input
+                    value={customPlatform}
+                    onChange={(e) => setCustomPlatform(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && addCustomLink()}
+                    placeholder="Platform name (e.g. Kaggle)"
+                    className="h-[42px] flex-1 rounded-xl border border-slate-200 px-4 text-[13px] outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50"
+                  />
+                  <button
+                    type="button"
+                    onClick={addCustomLink}
+                    className="h-[42px] rounded-lg bg-blue-600 px-4 text-[12px] font-semibold text-white hover:bg-blue-700"
+                  >
+                    Add Platform
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowCustom(false)}
+                    className="h-[42px] rounded-lg border border-slate-200 px-4 text-[12px] font-semibold text-slate-600"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowCustom(true)}
+                  className="flex items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3.5 py-2.5 text-[12px] font-semibold text-blue-700 transition hover:bg-blue-100"
+                >
+                  <PlusIcon />
+                  Add Another Platform
+                </button>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Footer Actions */}
+        {/* Footer */}
         <div className="flex flex-col-reverse gap-3 border-t border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-7">
-          <div className="min-h-[20px]">
-            {saved && (
-              <div className="flex items-center gap-1.5 text-[12px] font-medium text-emerald-600">
-                <CheckIcon />
-                <span>Profile updated successfully.</span>
-              </div>
-            )}
-          </div>
+          <p className="text-[12px] text-slate-400">
+            {resumes.length} Resumes • {jds.length} Job Descriptions • {links.length} Profiles
+          </p>
 
           <div className="flex w-full gap-2 sm:w-auto">
             <button
               type="button"
-              onClick={handleCancel}
               className="flex h-[42px] flex-1 items-center justify-center rounded-lg border border-slate-200 bg-white px-5 text-[13px] font-semibold text-slate-600 transition hover:bg-slate-50 sm:flex-none"
             >
               Cancel
             </button>
-
             <button
               type="button"
-              onClick={handleSave}
               className="flex h-[42px] flex-1 items-center justify-center rounded-lg bg-blue-600 px-5 text-[13px] font-semibold text-white shadow-[0_5px_14px_rgba(37,99,235,0.18)] transition hover:bg-blue-700 sm:flex-none"
             >
               Save Changes

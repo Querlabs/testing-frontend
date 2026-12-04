@@ -2,7 +2,7 @@
 import { useAuth } from "../context/auth.context";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-
+import TopNav from "./topnav";
 export default function Hero() {
   const {autoLogin, Loading} = useAuth()
   const [onBoarded, setOnBoarded] = useState(false);
@@ -75,121 +75,7 @@ export default function Hero() {
         />
       </div>
 
-      {/* =====================================================
-          NAVBAR
-      ====================================================== */}
-
-      <header className="relative z-50 h-[82px] border-b border-[#E2E8F0]/80 bg-white/75 backdrop-blur-xl">
-
-        <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between px-7 xl:px-16">
-
-          {/* Logo */}
-          <a href="/" className="group flex items-center gap-3">
-            <img
-              src="/logo.png"
-              alt="InterCracks Logo"
-              className="h-45 w-45 object-contain transition-transform duration-300 group-hover:scale-105"
-            />
-{/* 
-            <span className="text-[23px] font-bold tracking-[-0.8px]">
-              Inter<span className="text-[#2563EB]">Cracks</span>
-            </span> */}
-          </a>
-
-          {/* Navigation */}
-          <nav className="hidden items-center gap-9 lg:flex">
-
-            {["Home", "Features", "How It Works", "Pricing", "Blogs"].map(
-              (item, index) => (
-                <a
-                  key={item}
-                  href={`${item=="Blogs" ? item : "#"}`}
-                  className={`relative py-3 text-[14px] font-medium transition-colors ${
-                    index === 0
-                      ? "text-[#2563EB]"
-                      : "text-[#64748B] hover:text-[#0F172A]"
-                  }`}
-                >
-                  {item}
-
-                  {index === 0 && (
-                    <span className="absolute -bottom-1 left-0 h-[2px] w-full rounded-full bg-[#2563EB]" />
-                  )}
-                </a>
-              )
-            )}
-
-            {/* <a
-              href="#"
-              className="flex items-center gap-1.5 text-[14px] font-medium text-[#64748B] hover:text-[#0F172A]"
-            >
-              Resources
-
-              <Chevron />
-            </a> */}
-
-            <Link
-              href="/contact"
-              className="flex items-center gap-1.5 text-[14px] font-medium text-[#64748B] hover:text-[#0F172A]"
-            >
-              Contact us
-
-              {/* <Chevron /> */}
-            </Link>
-
-          </nav>
-
-          {/* CTA */}
-          {(!loginCheck && !Loading) &&
-            <div className="hidden items-center gap-3 sm:flex">
-
-              <a
-                href="/login"
-                className="rounded-full px-5 py-2.5 text-[14px] font-medium text-[#33466B] transition hover:text-[#2563EB]"
-              >
-                Login
-              </a>
-
-              <Link
-                href="/signup"
-                className="group flex items-center gap-2 rounded-full bg-[#2563EB] px-5 py-2.5 text-[14px] font-semibold text-white shadow-[0_8px_25px_rgba(37,99,235,.22)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#1D4ED8] hover:shadow-[0_12px_30px_rgba(37,99,235,.3)]"
-              >
-                Get Started Now
-
-                <Arrow className="transition-transform duration-300 group-hover:translate-x-1" />
-              </Link>
-
-            </div>
-          }
-
-          {(!onBoarded && !Loading && loginCheck) &&
-            <Link
-              href="/onboarding"
-              className="group flex items-center gap-2 rounded-full bg-[#2563EB] px-5 py-2.5 text-[14px] font-semibold text-white shadow-[0_8px_25px_rgba(37,99,235,.22)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#1D4ED8] hover:shadow-[0_12px_30px_rgba(37,99,235,.3)]"
-            >
-              Complete On-Boarding
-
-              <Arrow className="transition-transform duration-300 group-hover:translate-x-1" />
-            </Link>
-          }
-          {(onBoarded && !Loading && loginCheck) &&
-            <Link
-              href="/user-dashboard"
-              className="group flex items-center gap-2 rounded-full bg-[#2563EB] px-5 py-2.5 text-[14px] font-semibold text-white shadow-[0_8px_25px_rgba(37,99,235,.22)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#1D4ED8] hover:shadow-[0_12px_30px_rgba(37,99,235,.3)]"
-            >
-              Visit Dashboard
-
-              <Arrow className="transition-transform duration-300 group-hover:translate-x-1" />
-            </Link>
-          }
-
-          {/* Mobile */}
-          <button className="rounded-xl border border-[#E2E8F0] bg-white p-2.5 lg:hidden">
-            <Menu />
-          </button>
-
-        </div>
-      </header>
+      <TopNav/>
 
       {/* =====================================================
           HERO
