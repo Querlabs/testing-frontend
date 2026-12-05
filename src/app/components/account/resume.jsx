@@ -129,9 +129,9 @@ function FileSection({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-2">
           {files.map((file) => (
             <FileCard
-              key={file.id}
+              key={file._id}
               file={file}
-              onDelete={() => onDelete(file.id)}
+              onDelete={() => onDelete(file._id)}
             />
           ))}
         </div>
@@ -150,12 +150,13 @@ function FileSection({
 }
 
 export default function ResumeProfessionalLinks() {
-  const {uploadResume, Loading, resumesStored, getUserResumesStored} = useNeeds()
+  const {uploadResume, Loading, resumesStored, getUserResumesStored, deleteUserResume} = useNeeds()
   const resumeInputRef = useRef(null);
   const jdInputRef = useRef(null);
 
   const [resumes, setResumes] = useState([]);
   const [jds, setJds] = useState([]);
+  const [addedResume, setAddedResume] = useState({})
 
   const [links, setLinks] = useState([
     { id: 1, platform: "LinkedIn", url: "" },
@@ -191,6 +192,8 @@ export default function ResumeProfessionalLinks() {
         for (const file of selected) {
           const response = await uploadResume(file);
           console.log("Resume uploaded successfully:", response);
+          setResumes(resumes=> [...resumes, response])
+          setAddedResume(addedResume=> response)
         }
       } catch (error) {
         console.error("Resume Upload Error:", error);
@@ -269,7 +272,10 @@ export default function ResumeProfessionalLinks() {
             accept=".pdf,application/pdf"
             emptyText="No resumes added yet"
             onAdd={(e) => addFiles(e, "resume")}
-            onDelete={(id) => setResumes((prev) => prev.filter((f) => f.id !== id))}
+            onDelete={async (id) => {
+                await deleteUserResume(id);
+                setResumes((prev) => prev.filter((resume) => resume._id !== id));
+            }}
           />
 
           <div className="h-px bg-slate-100" />

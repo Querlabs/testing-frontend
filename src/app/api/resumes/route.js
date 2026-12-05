@@ -325,3 +325,73 @@ export async function GET(req) {
     );
   }
 }
+
+
+export async function DELETE(req) {
+    try {
+        await connectDB();
+
+        const token = req.cookies.get("authToken")?.value;
+
+        if (!token) {
+            return NextResponse.json(
+                { success: false, message: "Unauthorized access" },
+                { status: 401 }
+            );
+        }
+
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const userId = decoded.userId;
+
+        const { resumeId } = await req.json();
+
+        if (!resumeId) {
+            return NextResponse.json(
+                { success: false, message: "Resume ID is required" },
+                { status: 400 }
+            );
+        }
+
+        const user = await User.findById(userId);
+
+        if (!user) {
+            return NextResponse.json(
+                { success: false, message: "User not found" },
+                { status: 404 }
+            );
+        }
+
+        const resume = user.resumes.id(resumeId);
+
+        if (!resume) {
+            return NextResponse.json(
+                { success: false, message: "Resume not found" },
+                { status: 404 }
+            );
+        }
+
+        // Delete from S3
+        // await deleteFromS3(resume.s3Key);
+
+        // Remove from MongoDB
+        user.resumes.pull(resumeId);
+        await user.save();
+
+        return NextResponse.json({
+            success: true,
+            message: "Resume deleted successfully",
+            resumeId
+        });
+
+    } catch (error) {
+        console.error("DELETE RESUME ERROR:", error);
+
+        return NextResponse.json(
+            {
+                success: false,
+                message: "Failed to delete resume"
+            },
+            { status: 500 }
+        );
+    }
+}

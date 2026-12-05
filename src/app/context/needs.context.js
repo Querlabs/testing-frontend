@@ -57,7 +57,7 @@ export const NeedsProvider = ({ children }) => {
                 ]);
             }
 
-            return response.data;
+            return response.data.resume;
 
         } catch (error) {
             console.error("Upload Resume Error:", error);
@@ -108,8 +108,46 @@ export const NeedsProvider = ({ children }) => {
     };
 
 
+
+    const deleteUserResume = async (resumeId) => {
+        try {
+            setLoading(true);
+
+            const response = await axios.delete(
+                "/api/resumes",
+                {
+                    data: { resumeId },
+                    withCredentials: true,
+                }
+            );
+
+            if (response.data.success) {
+                setResumes((prev) =>
+                    prev.filter((resume) => resume._id !== resumeId)
+                );
+            }
+
+            return response.data;
+
+        } catch (error) {
+            console.error("Delete Resume Error:", error);
+
+            throw (
+                error.response?.data || {
+                    success: false,
+                    message: "Something went wrong while deleting resume",
+                }
+            );
+
+        } finally {
+            setLoading(false);
+        }
+    };
+
+
+
     return (
-        <NeedsContext.Provider value={{Loading,resumesStored, resumes,getUserResumes, uploadResume, getUserResumesStored}}>
+        <NeedsContext.Provider value={{deleteUserResume, Loading,resumesStored, resumes,getUserResumes, uploadResume, getUserResumesStored}}>
         {children}
         </NeedsContext.Provider>
     );
