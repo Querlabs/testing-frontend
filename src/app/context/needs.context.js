@@ -7,6 +7,8 @@ export const NeedsProvider = ({ children }) => {
 
     const [Loading, setLoading] = useState(false)
     const [resumes, setResumes] = useState([])
+    const [resumesStored, setResumesStored] = useState([])
+
     const getUserResumes = async () => {
         try {
             const response = await axios.get(
@@ -31,8 +33,83 @@ export const NeedsProvider = ({ children }) => {
         }
     };
 
+    // UPLOAD RESUME
+    const uploadResume = async (file) => {
+        try {
+            setLoading(true);
+
+            const formData = new FormData();
+            formData.append("resume", file);
+
+            const response = await axios.post(
+                "/api/resumes",
+                formData,
+                {
+                    withCredentials: true,
+                }
+            );
+
+            if (response.data.success) {
+                // Add newly uploaded resume to context
+                setResumes((prev) => [
+                    ...prev,
+                    response.data.resume,
+                ]);
+            }
+
+            return response.data;
+
+        } catch (error) {
+            console.error("Upload Resume Error:", error);
+
+            throw (
+                error.response?.data || {
+                    success: false,
+                    message: "Something went wrong while uploading resume",
+                }
+            );
+
+        } finally {
+            setLoading(false);
+        }
+    };
+
+
+    const getUserResumesStored = async () => {
+        try {
+            setLoading(true);
+
+            const response = await axios.get(
+                "/api/resumes",
+                {
+                    withCredentials: true,
+                }
+            );
+
+            if (response.data.success) {
+                setResumesStored(response.data.resumes || []);
+            }
+
+            return response.data;
+
+        } catch (error) {
+            console.error("Get User Resumes Error:", error);
+
+            throw (
+                error.response?.data || {
+                    success: false,
+                    message: "Something went wrong while fetching resumes",
+                }
+            );
+
+        } finally {
+            setLoading(false);
+        }
+    };
+
+
     return (
-        <NeedsContext.Provider value={{Loading, resumes,getUserResumes}}>
+        <NeedsContext.Provider value={{Loading,resumesStored, resumes,getUserResumes, uploadResume, getUserResumesStored}}>
         {children}
         </NeedsContext.Provider>
     );

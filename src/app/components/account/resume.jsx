@@ -1,8 +1,11 @@
 
 "use client";
 
-import { useRef, useState } from "react";
-
+import { useEffect, useRef, useState } from "react";
+import { useNeeds } from "@/app/context/needs.context";
+import FullScreenLoader from "../LoaderComp";
+import { useEditor } from "@tiptap/react";
+import { Download } from "lucide-react";
 function PdfIcon() {
   return (
     <svg width="23" height="23" viewBox="0 0 24 24" fill="none"
@@ -58,6 +61,7 @@ function FileCard({ file, onDelete }) {
       >
         <TrashIcon />
       </button>
+   
 
       <div className="flex items-center gap-3 pr-7">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-600">
@@ -66,7 +70,7 @@ function FileCard({ file, onDelete }) {
 
         <div className="min-w-0">
           <p className="truncate text-[13px] font-semibold text-slate-800">
-            {file.name}
+            Intercracks-{file.name}
           </p>
           <p className="mt-1 text-[11px] text-slate-400">
             {file.size} <span className="mx-1">•</span> {file.date}
@@ -122,7 +126,7 @@ function FileSection({
       </div>
 
       {files.length > 0 ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-2">
           {files.map((file) => (
             <FileCard
               key={file.id}
@@ -146,6 +150,7 @@ function FileSection({
 }
 
 export default function ResumeProfessionalLinks() {
+  const {uploadResume, Loading, resumesStored, getUserResumesStored} = useNeeds()
   const resumeInputRef = useRef(null);
   const jdInputRef = useRef(null);
 
@@ -162,9 +167,42 @@ export default function ResumeProfessionalLinks() {
   const [customPlatform, setCustomPlatform] = useState("");
   const [showCustom, setShowCustom] = useState(false);
 
-  const addFiles = (event, type) => {
+  
+  useEffect(() => {
+      const fetchResumes = async () => {
+          try {
+              const response = await getUserResumesStored();
+              setResumes(response.resumes || []);
+          } catch (error) {
+              console.error("Resume Fetch Error:", error);
+          }
+      };
+
+      fetchResumes();
+  }, []);
+
+  const addFiles = async (event, type) => {
     const selected = Array.from(event.target.files || []);
 
+    if (!selected.length) return;
+
+    if (type === "resume") {
+      try {
+        for (const file of selected) {
+          const response = await uploadResume(file);
+          console.log("Resume uploaded successfully:", response);
+        }
+      } catch (error) {
+        console.error("Resume Upload Error:", error);
+        alert(error.message || "Resume upload failed");
+      } finally {
+        event.target.value = "";
+      }
+
+      return;
+    }
+
+    // Existing JD handling
     const formatted = selected.map((file) => ({
       id: `${Date.now()}-${Math.random()}`,
       name: file.name,
@@ -175,11 +213,7 @@ export default function ResumeProfessionalLinks() {
       file,
     }));
 
-    if (type === "resume") {
-      setResumes((prev) => [...prev, ...formatted]);
-    } else {
-      setJds((prev) => [...prev, ...formatted]);
-    }
+    setJds((prev) => [...prev, ...formatted]);
 
     event.target.value = "";
   };
@@ -210,7 +244,9 @@ export default function ResumeProfessionalLinks() {
 
   return (
     <section className="w-full">
-
+      {Loading &&
+        <FullScreenLoader title="Making Resume Ready" message="please wait we are working hard on your resume..."/>
+      }
       <div className="mb-5">
         <h2 className="text-[20px] font-bold tracking-[-0.02em] text-slate-900">
           Resume & Professional Links
