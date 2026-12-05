@@ -8,7 +8,7 @@ export const NeedsProvider = ({ children }) => {
     const [Loading, setLoading] = useState(false)
     const [resumes, setResumes] = useState([])
     const [resumesStored, setResumesStored] = useState([])
-
+    const [jds, setJds] = useState([])
     const getUserResumes = async () => {
         try {
             const response = await axios.get(
@@ -145,9 +145,75 @@ export const NeedsProvider = ({ children }) => {
     };
 
 
+    const uploadJD = async (title, jd_text) => {
+        try {
+            setLoading(true);
+
+            const response = await axios.post(
+                "/api/job-descriptions",
+                {
+                    title,
+                    jd_text,
+                },
+                {
+                    withCredentials: true,
+                }
+            );
+
+            return response.data;
+
+        } catch (error) {
+            console.error("Upload JD Error:", error);
+
+            throw (
+                error.response?.data || {
+                    success: false,
+                    message: "Something went wrong while uploading JD",
+                }
+            );
+
+        } finally {
+            setLoading(false);
+        }
+    };
+
+
+    const getUserJDsStored = async () => {
+        try {
+            setLoading(true);
+
+            const response = await axios.get(
+                "/api/job-descriptions",
+                {
+                    withCredentials: true,
+                }
+            );
+
+            if (response.data.success) {
+                setJds(response.data.jds || []);
+            }
+
+            return response.data;
+
+        } catch (error) {
+            console.error("Get User JDs Error:", error);
+
+            throw (
+                error.response?.data || {
+                    success: false,
+                    message: "Something went wrong while fetching JDs",
+                }
+            );
+
+        } finally {
+            setLoading(false);
+        }
+    };
+
+
 
     return (
-        <NeedsContext.Provider value={{deleteUserResume, Loading,resumesStored, resumes,getUserResumes, uploadResume, getUserResumesStored}}>
+        <NeedsContext.Provider value={{deleteUserResume, Loading,resumesStored, resumes,getUserResumes, uploadResume, getUserResumesStored, uploadJD, getUserJDsStored}}>
         {children}
         </NeedsContext.Provider>
     );

@@ -83,6 +83,28 @@ const userSchema = new mongoose.Schema(
       },
     ],
 
+    jobDescriptions: [
+      {
+          title: {
+              type: String,
+              required: true,
+          },
+          jd_text: {
+              type: String,
+              required: true,
+          },
+          createdAt: {
+              type: Date,
+              default: Date.now,
+          },
+          preintelStatus: {
+              type: String,
+              enum: ["pending", "success", "failed"],
+              default: "pending",
+          },
+      },
+    ],
+
     targetCompanies: {
       type: [String],
       default: [],
