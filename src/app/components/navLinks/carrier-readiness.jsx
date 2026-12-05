@@ -3,7 +3,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-
+import TopNav from "../topnav";
+import Footer from "../footer";
 const readinessAreas = [
   {
     id: "resume",
@@ -628,6 +629,7 @@ function FinalCTA() {
 export default function CareerReadinessClient() {
   return (
     <main className="career-readiness-page">
+      <TopNav/>
       <style jsx global>{`
         @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap");
 
@@ -2532,6 +2534,7 @@ export default function CareerReadinessClient() {
 
       {/* CTA */}
       <FinalCTA />
+      <Footer/>
     </main>
   );
 }
