@@ -6,6 +6,11 @@ const NeedsContext = createContext();
 export const NeedsProvider = ({ children }) => {
 
     const [Loading, setLoading] = useState(false)
+    const [resumeLoading, setResumeLoading] = useState(false)
+    const [JdLoading, setJdLoading] = useState(false)
+    const [ProfileLoading, setProfileLoading] = useState(false)
+
+
     const [resumes, setResumes] = useState([])
     const [resumesStored, setResumesStored] = useState([])
     const [jds, setJds] = useState([])
@@ -36,7 +41,7 @@ export const NeedsProvider = ({ children }) => {
     // UPLOAD RESUME
     const uploadResume = async (file) => {
         try {
-            setLoading(true);
+            setResumeLoading(true)
 
             const formData = new FormData();
             formData.append("resume", file);
@@ -70,14 +75,15 @@ export const NeedsProvider = ({ children }) => {
             );
 
         } finally {
-            setLoading(false);
+            setResumeLoading(false)
+
         }
     };
 
 
     const getUserResumesStored = async () => {
         try {
-            setLoading(true);
+            setResumeLoading(true)
 
             const response = await axios.get(
                 "/api/resumes",
@@ -103,7 +109,7 @@ export const NeedsProvider = ({ children }) => {
             );
 
         } finally {
-            setLoading(false);
+            setResumeLoading(false)
         }
     };
 
@@ -111,7 +117,7 @@ export const NeedsProvider = ({ children }) => {
 
     const deleteUserResume = async (resumeId) => {
         try {
-            setLoading(true);
+            setResumeLoading(true)
 
             const response = await axios.delete(
                 "/api/resumes",
@@ -140,14 +146,14 @@ export const NeedsProvider = ({ children }) => {
             );
 
         } finally {
-            setLoading(false);
+            setResumeLoading(false)
         }
     };
 
 
     const uploadJD = async (title, jd_text) => {
         try {
-            setLoading(true);
+            setJdLoading(true)
 
             const response = await axios.post(
                 "/api/job-descriptions",
@@ -173,14 +179,15 @@ export const NeedsProvider = ({ children }) => {
             );
 
         } finally {
-            setLoading(false);
+            setJdLoading(false)
+
         }
     };
 
 
     const getUserJDsStored = async () => {
         try {
-            setLoading(true);
+            setJdLoading(true)
 
             const response = await axios.get(
                 "/api/job-descriptions",
@@ -206,14 +213,104 @@ export const NeedsProvider = ({ children }) => {
             );
 
         } finally {
-            setLoading(false);
+            setJdLoading(false)
+
+        }
+    };
+
+
+    const deleteUserJD = async (jdId) => {
+        try {
+            setJdLoading(true)
+
+
+            const response = await axios.delete(
+                "/api/job-descriptions",
+                {
+                    data: { jdId },
+                    withCredentials: true,
+                }
+            );
+
+            if (response.data.success) {
+                setJds((prev) =>
+                    prev.filter((jd) => jd._id !== jdId)
+                );
+            }
+
+            return response.data;
+
+        } catch (error) {
+            console.error("Delete JD Error:", error);
+
+            throw (
+                error.response?.data || {
+                    success: false,
+                    message: "Something went wrong while deleting JD",
+                }
+            );
+
+        } finally {
+            setJdLoading(false)
+
+        }
+    };
+
+    const getProfessionalProfiles = async () => {
+        setProfileLoading(true)
+        try {
+            const response = await axios.get(
+            `/api/professional-profiles`,
+            {
+                withCredentials: true,
+            }
+            );
+            setProfileLoading(false)
+
+            return response.data;
+        } catch (error) {
+            throw error.response?.data || error;
+        }
+    };
+
+    const saveProfessionalProfiles = async (professionalProfiles) => {
+        setProfileLoading(true)
+        try {
+            const response = await axios.post(
+            `/api/professional-profiles`,
+            { professionalProfiles },
+            {
+                withCredentials: true,
+            }
+            );
+            setProfileLoading(false)
+            return response.data;
+        } catch (error) {
+            throw error.response?.data || error;
+        }
+    };
+
+    const deleteProfessionalProfiles = async () => {
+        try {
+            setProfileLoading(true)
+            const response = await axios.delete(
+            `/api/professional-profiles`,
+            {
+                withCredentials: true,
+            }
+            );
+            setProfileLoading(false)
+            return response.data;
+        } catch (error) {
+            throw error.response?.data || error;
         }
     };
 
 
 
+
     return (
-        <NeedsContext.Provider value={{deleteUserResume, Loading,resumesStored, resumes,getUserResumes, uploadResume, getUserResumesStored, uploadJD, getUserJDsStored}}>
+        <NeedsContext.Provider value={{resumeLoading, JdLoading, ProfileLoading,deleteProfessionalProfiles,saveProfessionalProfiles,getProfessionalProfiles,deleteUserJD, deleteUserResume, Loading,resumesStored, resumes,getUserResumes, uploadResume, getUserResumesStored, uploadJD, getUserJDsStored}}>
         {children}
         </NeedsContext.Provider>
     );

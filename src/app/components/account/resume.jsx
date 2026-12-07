@@ -461,7 +461,8 @@ function FileCard({ file, onDelete, prefix = "Intercracks-" }) {
 
       <button
         type="button"
-        onClick={onDelete}
+        // onClick={onDelete}
+        onClick={() => onDelete(file._id)}
         title="Remove file"
         className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-500"
       >
@@ -538,7 +539,8 @@ function FileSection({
             <FileCard
               key={file._id}
               file={file}
-              onDelete={() => onDelete(file._id)}
+              // onDelete={() => onDelete(file._id)}
+              onDelete={onDelete}
             />
           ))}
         </div>
@@ -563,7 +565,12 @@ export default function ResumeProfessionalLinks() {
     Loading,
     getUserResumesStored,
     deleteUserResume,
-    getUserJDsStored
+    getUserJDsStored,
+    deleteUserJD,
+    getProfessionalProfiles,
+    saveProfessionalProfiles,
+    deleteProfessionalProfiles,
+    resumeLoading, JdLoading, ProfileLoading
   } = useNeeds();
 
   const resumeInputRef = useRef(null);
@@ -576,15 +583,19 @@ export default function ResumeProfessionalLinks() {
   const [jdText, setJdText] = useState("");
   const [jdSubmitting, setJdSubmitting] = useState(false);
 
-  const [links, setLinks] = useState([
+  const defaultLinks = [
     { id: 1, platform: "LinkedIn", url: "" },
     { id: 2, platform: "GitHub", url: "" },
     { id: 3, platform: "LeetCode", url: "" },
     { id: 4, platform: "Portfolio", url: "" },
-  ]);
+  ];
 
+  const [links, setLinks] = useState(defaultLinks);
   const [customPlatform, setCustomPlatform] = useState("");
   const [showCustom, setShowCustom] = useState(false);
+  const [profilesLoading, setProfilesLoading] = useState(true);
+  const [profilesSaving, setProfilesSaving] = useState(false);
+  const [savedLinks, setSavedLinks] = useState([]);
 
   // Fetch stored resumes
   useEffect(() => {
@@ -614,6 +625,33 @@ export default function ResumeProfessionalLinks() {
     fetchJDs();
   }, []);
 
+  useEffect(() => {
+    const fetchProfiles = async () => {
+      try {
+        setProfilesLoading(true);
+
+        const response = await getProfessionalProfiles();
+
+        if (response.success && response.professionalProfiles?.length > 0) {
+          const fetchedLinks = response.professionalProfiles.map((profile, index) => ({
+            id: profile._id || index + 1,
+            platform: profile.platform,
+            url: profile.url,
+          }));
+
+          setLinks(fetchedLinks);
+          setSavedLinks(fetchedLinks);
+        }
+      } catch (error) {
+        console.error("Professional Profiles Fetch Error:", error);
+      } finally {
+        setProfilesLoading(false);
+      }
+    };
+
+    fetchProfiles();
+  }, []);
+
   // Resume upload - existing flow preserved
   const addFiles = async (event) => {
     const selected = Array.from(event.target.files || []);
@@ -633,7 +671,7 @@ export default function ResumeProfessionalLinks() {
       }
     } catch (error) {
       console.error("Resume Upload Error:", error);
-      alert(error.message || "Resume upload failed");
+      // alert(error.message || "Resume upload failed");
     } finally {
       event.target.value = "";
     }
@@ -644,7 +682,7 @@ export default function ResumeProfessionalLinks() {
     e.preventDefault();
 
     if (!jdTitle.trim() || !jdText.trim()) {
-      alert("Please enter both JD title and description.");
+      // alert("Please enter both JD title and description.");
       return;
     }
 
@@ -678,7 +716,7 @@ export default function ResumeProfessionalLinks() {
 
     } catch (error) {
       console.error("JD Upload Error:", error);
-      alert(error.message || "JD upload failed");
+      // alert(error.message || "JD upload failed");
     } finally {
       setJdSubmitting(false);
     }
@@ -708,6 +746,30 @@ export default function ResumeProfessionalLinks() {
     setShowCustom(false);
   };
 
+  const handleSaveProfiles = async () => {
+    try {
+      setProfilesSaving(true);
+
+      const professionalProfiles = links
+        .filter((link) => link.platform.trim() && link.url.trim())
+        .map((link) => ({
+          platform: link.platform.trim(),
+          url: link.url.trim(),
+        }));
+
+      const response = await saveProfessionalProfiles(professionalProfiles);
+
+      if (response.success) {
+        // alert("Professional profiles saved successfully!");
+      }
+    } catch (error) {
+      console.error("Professional Profiles Save Error:", error);
+      // alert(error.message || "Failed to save professional profiles");
+    } finally {
+      setProfilesSaving(false);
+    }
+  };
+
   return (
     <section className="w-full">
 
@@ -717,6 +779,27 @@ export default function ResumeProfessionalLinks() {
           message="Please wait, we are working hard on your resume..."
         />
       )}
+
+      {resumeLoading &&
+        <FullScreenLoader
+          title="Wait parsing resume"
+          message="Please wait, we are working hard on your resume..."
+        />
+      }
+
+      {JdLoading &&
+        <FullScreenLoader
+          title="Wait parsing job description"
+          message="Please wait, we are working hard on your JD..."
+        />
+      }
+
+      {ProfileLoading &&
+        <FullScreenLoader
+          title="Wait parsing your links"
+          message="Please wait, we are working hard on your profile links..."
+        />
+      }
 
       <div className="mb-5">
         <h2 className="text-[20px] font-bold tracking-[-0.02em] text-slate-900">
@@ -751,7 +834,7 @@ export default function ResumeProfessionalLinks() {
                 );
               } catch (error) {
                 console.error("Resume Delete Error:", error);
-                alert(error.message || "Resume deletion failed");
+                // alert(error.message || "Resume deletion failed");
               }
             }}
           />
@@ -843,16 +926,23 @@ export default function ResumeProfessionalLinks() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {jds.map((jd) => (
                     <FileCard
-                      key={jd._id}
-                      file={jd}
-                      prefix="Intercrack"
-                      onDelete={() =>
-                        setJds((prev) =>
-                          prev.filter((item) => item._id !== jd._id)
-                        )
-                      }
+                        key={jd._id}
+                        file={jd}
+                        prefix="Intercrack"
+                        onDelete={async (id) => {
+                            try {
+                                await deleteUserJD(id);
+
+                                setJds((prev) =>
+                                    prev.filter((item) => item._id !== id)
+                                );
+                            } catch (error) {
+                                console.error("JD Delete Error:", error);
+                                // alert(error.message || "JD deletion failed");
+                            }
+                        }}
                     />
-                  ))}
+                ))}
                 </div>
               ) : (
                 <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-4 py-7 text-center">
@@ -925,38 +1015,46 @@ export default function ResumeProfessionalLinks() {
 
             <div className="mt-5">
               {showCustom ? (
-                <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <input
                     value={customPlatform}
                     onChange={(e) => setCustomPlatform(e.target.value)}
-                    onKeyDown={(e) =>
-                      e.key === "Enter" && addCustomLink()
-                    }
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addCustomLink();
+                      }
+                    }}
                     placeholder="Platform name (e.g. Kaggle)"
-                    className="h-[42px] flex-1 rounded-xl border border-slate-200 px-4 text-[13px] outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50"
+                    className="h-11 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-4 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
                   />
 
-                  <button
-                    type="button"
-                    onClick={addCustomLink}
-                    className="h-[42px] rounded-lg bg-blue-600 px-4 text-[12px] font-semibold text-white hover:bg-blue-700"
-                  >
-                    Add Platform
-                  </button>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={addCustomLink}
+                      className="h-11 flex-1 rounded-lg bg-blue-600 px-5 text-xs font-semibold text-white transition hover:bg-blue-700 active:scale-[0.98] sm:flex-none"
+                    >
+                      Add Platform
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setShowCustom(false)}
-                    className="h-[42px] rounded-lg border border-slate-200 px-4 text-[12px] font-semibold text-slate-600"
-                  >
-                    Cancel
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowCustom(false);
+                        setCustomPlatform("");
+                      }}
+                      className="h-11 flex-1 rounded-lg border border-slate-200 bg-white px-5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 active:scale-[0.98] sm:flex-none"
+                    >
+                      Cancel
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <button
                   type="button"
                   onClick={() => setShowCustom(true)}
-                  className="flex items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3.5 py-2.5 text-[12px] font-semibold text-blue-700 transition hover:bg-blue-100"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-4 text-xs font-semibold text-blue-700 transition hover:border-blue-200 hover:bg-blue-100 active:scale-[0.98]"
                 >
                   <PlusIcon />
                   Add Another Platform
@@ -968,23 +1066,27 @@ export default function ResumeProfessionalLinks() {
 
         {/* FOOTER */}
         <div className="flex flex-col-reverse gap-3 border-t border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-7">
-          <p className="text-[12px] text-slate-400">
+          <p className="text-xs text-slate-400">
             {resumes.length} Resumes • {jds.length} Job Descriptions • {links.length} Profiles
           </p>
 
           <div className="flex w-full gap-2 sm:w-auto">
             <button
               type="button"
-              className="flex h-[42px] flex-1 items-center justify-center rounded-lg border border-slate-200 bg-white px-5 text-[13px] font-semibold text-slate-600 transition hover:bg-slate-50 sm:flex-none"
+              onClick={() => setLinks(savedLinks)}
+              disabled={profilesSaving || profilesLoading}
+              className="flex h-11 flex-1 items-center justify-center rounded-lg border border-slate-200 bg-white px-5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
             >
               Cancel
             </button>
 
             <button
               type="button"
-              className="flex h-[42px] flex-1 items-center justify-center rounded-lg bg-blue-600 px-5 text-[13px] font-semibold text-white shadow-[0_5px_14px_rgba(37,99,235,0.18)] transition hover:bg-blue-700 sm:flex-none"
+              onClick={handleSaveProfiles}
+              disabled={profilesSaving || profilesLoading}
+              className="flex h-11 flex-1 items-center justify-center rounded-lg bg-blue-600 px-5 text-xs font-semibold text-white shadow-[0_5px_14px_rgba(37,99,235,0.18)] transition hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
             >
-              Save Changes
+              {profilesSaving ? "Saving..." : "Save Changes"}
             </button>
           </div>
         </div>

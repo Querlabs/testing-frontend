@@ -339,14 +339,14 @@ export default function SupportBot() {
     )}
   </span>
 
-  <span className="flex flex-col items-start">
+  {/* <span className="flex flex-col items-start">
     <span className="text-[14px] font-extrabold tracking-wide">
       CrackMate
     </span>
     <span className="mt-0.5 text-[10px] font-medium text-blue-100">
       Your support companion
     </span>
-  </span>
+  </span> */}
 
   {!isOpen && (
     <span className="ml-1 flex h-7 w-7 items-center justify-center rounded-lg bg-white/15 transition-all group-hover:translate-x-1">

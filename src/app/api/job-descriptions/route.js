@@ -163,3 +163,78 @@ export async function GET(req) {
         );
     }
 }
+
+
+
+export async function DELETE(req) {
+    try {
+        await connectDB();
+
+        // Authentication
+        const token = req.cookies.get("authToken")?.value;
+
+        if (!token) {
+            return NextResponse.json(
+                { success: false, message: "Unauthorized access" },
+                { status: 401 }
+            );
+        }
+
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const userId = decoded.userId;
+
+        // Request body
+        const { jdId } = await req.json();
+
+        if (!jdId) {
+            return NextResponse.json(
+                { success: false, message: "JD ID is required" },
+                { status: 400 }
+            );
+        }
+
+        // Find user
+        const user = await User.findById(userId);
+
+        if (!user) {
+            return NextResponse.json(
+                { success: false, message: "User not found" },
+                { status: 404 }
+            );
+        }
+
+        // Find JD inside user's own collection
+        const jd = user.jobDescriptions.id(jdId);
+
+        if (!jd) {
+            return NextResponse.json(
+                { success: false, message: "Job description not found" },
+                { status: 404 }
+            );
+        }
+
+        // Remove JD
+        user.jobDescriptions.pull(jdId);
+        await user.save();
+
+        return NextResponse.json(
+            {
+                success: true,
+                message: "Job description deleted successfully",
+                jdId,
+            },
+            { status: 200 }
+        );
+
+    } catch (error) {
+        console.error("DELETE JD ERROR:", error);
+
+        return NextResponse.json(
+            {
+                success: false,
+                message: "Failed to delete job description",
+            },
+            { status: 500 }
+        );
+    }
+}

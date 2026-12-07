@@ -120,6 +120,20 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    professionalProfiles: [
+      {
+        platform: {
+          type: String,
+          required: true,
+          trim: true,
+        },
+        url: {
+          type: String,
+          required: true,
+          trim: true,
+        },
+      },
+    ],
   },
   {
     timestamps: true,
