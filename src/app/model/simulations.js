@@ -28,6 +28,7 @@ const InterviewTemplateSchema = new mongoose.Schema({
   level: { type: String, required: true },
   jobDescription: { type: JobDescriptionSchema, required: true },
   rounds: { type: [RoundSchema], required: true },
+  preintelJd: String,
   templateNote: String,
   status: {
     type: String,

@@ -220,10 +220,11 @@ export async function POST(request) {
       contentType: file.type,
     });
 
-    // 8. Save resume in MongoDB
+    // 9. Save resume in MongoDB
     user.resumes.push({
       name: file.name,
       s3Key,
+      preintelId: null,
       uploadedAt: new Date(),
     });
 
@@ -232,23 +233,67 @@ export async function POST(request) {
     // Get newly saved resume
     const savedResume = user.resumes[user.resumes.length - 1];
 
-    // 9. Upload resume to PreIntel
+    // 10. Upload resume to PreIntel
     const preIntelResponse = await uploadResumeToPreIntel({
       candidate_id: userId,
       resume: savedResume,
     });
 
+    // 11. Extract PreIntel document ID
     const preIntelDocumentId =
       preIntelResponse?.data?.storage?.document_id;
 
-    // 10. Response
+    if (!preIntelDocumentId) {
+      throw new Error(
+        "PreIntel document ID not received from API."
+      );
+    }
+
+    // 12. Update preintelId in the exact resume document
+    const updatedUser = await User.findOneAndUpdate(
+      {
+        _id: userId,
+        "resumes._id": savedResume._id,
+      },
+      {
+        $set: {
+          "resumes.$.preintelId": String(preIntelDocumentId),
+        },
+      },
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    if (!updatedUser) {
+      throw new Error(
+        "Failed to save PreIntel document ID in user profile."
+      );
+    }
+
+    // Get updated resume
+    const updatedResume = updatedUser.resumes.id(savedResume._id);
+
+    if (!updatedResume?.preintelId) {
+      throw new Error(
+        "PreIntel ID was not persisted in MongoDB."
+      );
+    }
+
+    console.log("Resume uploaded successfully:", {
+      resumeId: updatedResume._id,
+      preintelId: updatedResume.preintelId,
+    });
+
+    // 13. Final response
     return NextResponse.json(
       {
         success: true,
-        message: "Resume uploaded successfully.",
-        resume: savedResume,
+        message: "Resume uploaded and processed successfully.",
+        resume: updatedResume,
         preIntel: {
-          documentId: preIntelDocumentId,
+          documentId: updatedResume.preintelId,
         },
       },
       { status: 201 }
@@ -262,7 +307,10 @@ export async function POST(request) {
       error.name === "TokenExpiredError"
     ) {
       return NextResponse.json(
-        { success: false, message: "Invalid or expired token." },
+        {
+          success: false,
+          message: "Invalid or expired token.",
+        },
         { status: 401 }
       );
     }
@@ -277,8 +325,6 @@ export async function POST(request) {
     );
   }
 }
-
-
 
 export async function GET(req) {
   try {

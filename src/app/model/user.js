@@ -75,6 +75,10 @@ const userSchema = new mongoose.Schema(
           type: String,
           required: true,
         },
+        preintelId: {
+          type: String,
+          default: null,
+        },
 
         uploadedAt: {
           type: Date,
