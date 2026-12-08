@@ -11,6 +11,18 @@ export const AssessmentProvider = ({ children }) => {
     const [prebuildAssessments, setPrebuildAssessments] = useState([]);
     const prebuildAssessmentRequest = useRef(null);
     const socketRef = useRef(null);
+    const audioRef = useRef(null);
+    const audioUrlRef = useRef(null);
+    const [desclaimer, setDesclaimer] = useState(true);
+
+    const openDesclaimer = async()=>{
+        setDesclaimer(true);
+    }
+
+    const closeDesclaimer = async()=>{
+        setDesclaimer(false);
+    }
+
     const AddNewAssessment = async (newAssessement) => {
         setLoading(true)
         try {
@@ -242,7 +254,61 @@ export const AssessmentProvider = ({ children }) => {
     };
 
 
+    const playQuestionAudio = async(questionText)=>{
+        try{
+            // Stop previous audio
+            if (audioRef.current) {
+                audioRef.current.pause();
+                audioRef.current = null;
+            }
 
+            // Release previous audio URL
+            if (audioUrlRef.current) {
+                URL.revokeObjectURL(audioUrlRef.current);
+                audioUrlRef.current = null;
+            }
+
+            const response = await fetch(
+                `${process.env.NEXT_PUBLIC_BACKEND_TTS_BASE_URL}`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        text: questionText,
+                    }),
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(`TTS API failed: ${response.status}`);
+            }
+
+            const audioBlob = await response.blob();
+            const audioUrl = URL.createObjectURL(audioBlob)
+            audioUrlRef.current = audioUrl
+
+            const audio = new Audio(audioUrl);
+            audioRef.current = audio;
+
+            await audio.play();
+
+            console.log("Interviewer audio playing");
+
+            audio.onended = () => {
+                URL.revokeObjectURL(audioUrl);
+
+                if (audioRef.current === audio) {
+                    audioRef.current = null;
+                    audioUrlRef.current = null;
+                }
+            };
+
+        }catch(error){
+            console.error("TTS Playback Error:", error);
+        }
+    }
     
     const startInterviewSession = (interviewId) => {
         return new Promise((resolve, reject) => {
@@ -323,6 +389,8 @@ export const AssessmentProvider = ({ children }) => {
                                 phase: data.phase,
                                 phase_id: data.phase_id,
                             });
+
+                            playQuestionAudio(data.content); // NEW
                         }
 
                         if (data.type === "greeting") {
@@ -380,10 +448,31 @@ export const AssessmentProvider = ({ children }) => {
         });
     };
 
+    const unlockAudio = async () => {
+        try {
+            const audio = new Audio();
+
+            audio.src = "/audio-unlock.mp3";
+            audio.volume = 0.01;
+
+            await audio.play();
+
+            audio.pause();
+            audio.currentTime = 0;
+
+            console.log("Audio unlocked successfully");
+            return true;
+
+        } catch (error) {
+            console.error("Audio unlock failed:", error);
+            return false;
+        }
+    };
+
 
 
     return (
-        <AssessmentContext.Provider value={{startInterviewSession,sendAnswer, CurrentQuestion, connectInterview, startInterviewAssessment, Loading, AddNewAssessment, getAllCustomAssessments, LoadingMessage, prebuildAssessments,
+        <AssessmentContext.Provider value={{closeDesclaimer,unlockAudio, desclaimer, startInterviewSession,sendAnswer, CurrentQuestion, connectInterview, startInterviewAssessment, Loading, AddNewAssessment, getAllCustomAssessments, LoadingMessage, prebuildAssessments,
 FetchPrebuildAssessment,}}>
         {children}
         </AssessmentContext.Provider>

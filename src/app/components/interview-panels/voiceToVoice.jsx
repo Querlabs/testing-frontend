@@ -3,7 +3,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PhoneOff, Send, Grip, Clock3 } from "lucide-react";
+import { PhoneOff, Send, Grip, Clock3, Clock, Mic , MessageSquare, ShieldCheck, AlertCircle, X, MicOff, ArrowRight} from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useAssessment } from "@/app/context/assessments.context";
 
@@ -22,12 +22,245 @@ const candidate = {
   initials: "TS",
 };
 
+function InterviewGuidelinesModal({
+  onClose,
+  onStart,
+  loading = false,
+  audio,
+  closePopup
+}) {
+  const [allowAudio, setAllowAudio] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+
+  const guidelines = [
+    {
+      icon: Clock,
+      title: "Be On Time",
+      description:
+        "Your interview session will begin as soon as you click Start Interview.",
+    },
+    {
+      icon: Mic,
+      title: "Microphone Access",
+      description:
+        "Allow microphone access if you want to participate in voice-based interview interactions.",
+    },
+    {
+      icon: MessageSquare,
+      title: "Answer Naturally",
+      description:
+        "Listen carefully to each question and provide clear, honest, and structured answers.",
+    },
+    {
+      icon: ShieldCheck,
+      title: "Maintain Integrity",
+      description:
+        "Avoid external assistance and answer independently to get an accurate assessment.",
+    },
+    {
+      icon: AlertCircle,
+      title: "Stay Focused",
+      description:
+        "Avoid refreshing or closing the interview tab during your active session.",
+    },
+  ];
+
+  const handleAudioToggle = async () => {
+    if (allowAudio) {
+          setAllowAudio(false);
+          return;
+      }
+
+      const unlocked = await audio();
+
+      if (unlocked) {
+          setAllowAudio(true);
+      }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-5">
+
+      <div className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+
+        {/* Header */}
+        <div className="relative border-b border-slate-100 px-6 py-5 sm:px-7">
+          <button
+            type="button"
+            onClick={closePopup}
+            disabled={loading}
+            className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-900"
+          >
+            <X size={18} />
+          </button>
+
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+              <ShieldCheck size={25} />
+            </div>
+
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-blue-600">
+                INTERVIEW PREPARATION
+              </p>
+
+              <h2 className="mt-1 text-xl font-bold text-slate-900">
+                Before You Begin
+              </h2>
+            </div>
+          </div>
+
+          <p className="mt-4 pr-4 text-sm leading-6 text-slate-500">
+            Please review the following guidelines before starting your
+            interview session.
+          </p>
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5 sm:px-7">
+
+          {/* Guidelines */}
+          <div>
+            <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
+              Interview Guidelines
+            </h3>
+
+            <div className="space-y-3">
+              {guidelines.map((item, index) => {
+                const Icon = item.icon;
+
+                return (
+                  <div
+                    key={index}
+                    className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5"
+                  >
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm">
+                      <Icon size={18} />
+                    </div>
+
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-800">
+                        {item.title}
+                      </h4>
+
+                      <p className="mt-1 text-xs leading-5 text-slate-500">
+                        {item.description}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Audio Permission */}
+          <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-4">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600">
+                  {allowAudio ? (
+                    <Mic size={20} />
+                  ) : (
+                    <MicOff size={20} />
+                  )}
+                </div>
+
+                <div>
+                  <h4 className="text-sm font-bold text-slate-800">
+                    Allow Audio Access
+                  </h4>
+
+                  <p className="mt-1 text-xs text-slate-500">
+                    Enable microphone for voice interaction
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={allowAudio}
+                aria-label="Allow audio access"
+                onClick={handleAudioToggle}
+                className={`relative h-7 w-12 shrink-0 rounded-full transition ${
+                  allowAudio ? "bg-blue-600" : "bg-slate-300"
+                }`}
+              >
+                <span
+                  className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-all ${
+                    allowAudio ? "left-6" : "left-1"
+                  }`}
+                />
+              </button>
+            </div>
+
+            <p className="mt-3 text-[11px] leading-5 text-slate-500">
+              You may be asked by your browser to grant microphone permission.
+              This setting indicates your preference; it does not itself grant
+              browser permission.
+            </p>
+          </div>
+
+          {/* Terms & Conditions */}
+          <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 p-4 transition hover:border-blue-200">
+            <input
+              type="checkbox"
+              checked={acceptedTerms}
+              onChange={(e) => setAcceptedTerms(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-blue-600"
+            />
+
+            <span className="text-xs leading-5 text-slate-600">
+              I have read and agree to the{" "}
+              <a
+                href="/terms-and-conditions"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-blue-600 hover:underline"
+                onClick={(e) => e.stopPropagation()}
+              >
+                Terms & Conditions
+              </a>{" "}
+              and understand the interview guidelines.
+            </span>
+          </label>
+        </div>
+
+        {/* Footer */}
+        <div className="border-t border-slate-100 bg-white px-6 py-5 sm:px-7">
+          <button
+            type="button"
+            disabled={!acceptedTerms || loading}
+            onClick={
+              closePopup
+            }
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+          >
+            {loading ? (
+              "Preparing Interview..."
+            ) : (
+              <>
+                Start Interview
+                <ArrowRight size={17} />
+              </>
+            )}
+          </button>
+
+          <p className="mt-3 text-center text-[10px] text-slate-400">
+            Make sure you are ready before starting your session.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* =========================================
    MAIN COMPONENT
 ========================================= */
 
 export default function LiveAIInterview() {
-  const { connectInterview, CurrentQuestion, sendAnswer , startInterviewSession} = useAssessment();
+  const { connectInterview, CurrentQuestion, sendAnswer , startInterviewSession, desclaimer,unlockAudio, closeDesclaimer} = useAssessment();
 
   const searchParams = useSearchParams();
   const interviewId = searchParams.get("session");
@@ -183,7 +416,9 @@ export default function LiveAIInterview() {
 
   return (
     <main className="relative flex h-dvh w-full flex-col overflow-hidden bg-[#080d1b] text-white">
-
+      {desclaimer &&
+        <InterviewGuidelinesModal audio={unlockAudio} closePopup={closeDesclaimer}/>
+      }
       {/* =====================================
           ANIMATIONS
       ===================================== */}
