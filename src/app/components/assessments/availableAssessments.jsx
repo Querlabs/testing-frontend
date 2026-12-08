@@ -8,7 +8,7 @@
 
 import { useNeeds } from "@/app/context/needs.context";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-
+import { useRouter } from "next/navigation";
 import {
 
   Search,
@@ -948,11 +948,15 @@ function SimulationDetailsModal({
   simulation,
   onClose,
   getUserResumesStored,
+  startInterview
 }) {
+  const router = useRouter();
+
   const [setupStep, setSetupStep] = useState(0);
   const [selectedResume, setSelectedResume] = useState(null);
   const [resumes, setResumes] = useState([]);
   const [resumesLoading, setResumesLoading] = useState(false);
+  const [isStarting, setIsStarting] = useState(false);
 
   // Fetch resumes from the existing user context function
   useEffect(() => {
@@ -1032,9 +1036,76 @@ function SimulationDetailsModal({
     });
   };
 
-  const startInterviewUrl = selectedResume
-    ? `/voice-round?resumeId=${encodeURIComponent(selectedResume)}`
-    : "#";
+  const handleStartInterview = async () => {
+  if (!selectedResume || !simulation?._id || isStarting) {
+    return;
+  }
+
+  try {
+    setIsStarting(true);
+
+    // Call startInterview from NeedsContext
+    const response = await startInterview({
+      resumeId: selectedResume,
+      simulationId: simulation._id,
+    });
+
+    // Supports both axios response and response.data return formats
+    const result =
+      response?.data?.data ||
+      response?.data ||
+      response;
+
+    if (!result?.success) {
+      throw new Error(
+        response?.data?.message ||
+        result?.message ||
+        "Unable to start interview."
+      );
+    }
+
+    const {
+      preintelResumeId,
+      preintelJdId,
+      preintelExperienceId,
+      informationGathering
+    } = result;
+
+    if (
+      !preintelResumeId ||
+      !preintelJdId ||
+      !preintelExperienceId ||
+      !informationGathering
+    ) {
+      throw new Error("PreIntel IDs are missing from API response.");
+    }
+
+    // Navigate only after successful API response
+    const params = new URLSearchParams({
+      resumeId: selectedResume,
+      preintelResumeId,
+      preintelJdId,
+      preintelExperienceId,
+      session:informationGathering.session_id
+    });
+    console.log("params", params)
+    router.push(`/voice-round?${params.toString()}`);
+
+  } catch (error) {
+    console.error(
+      "Start Interview Error:",
+      error.response?.data || error
+    );
+
+    alert(
+      error.response?.data?.message ||
+      error.message ||
+      "Failed to start interview."
+    );
+  } finally {
+    setIsStarting(false);
+  }
+};
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-5">
@@ -1598,23 +1669,30 @@ function SimulationDetailsModal({
                   <ArrowRight size={16} />
                 </button>
               ) : (
-                <Link
-                  href={startInterviewUrl}
-                  aria-disabled={!selectedResume}
-                  onClick={(e) => {
-                    if (!selectedResume) {
-                      e.preventDefault();
-                    }
-                  }}
+                
+                <button
+                  type="button"
+                  disabled={!selectedResume || isStarting}
+                  onClick={handleStartInterview}
                   className={`flex h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-white transition ${
-                    selectedResume
+                    selectedResume && !isStarting
                       ? "bg-blue-600 hover:bg-blue-700"
                       : "cursor-not-allowed bg-slate-300"
                   }`}
                 >
-                  Start Interview
-                  <ArrowRight size={16} />
-                </Link>
+                  {isStarting ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" />
+                      Preparing Interview...
+                    </>
+                  ) : (
+                    <>
+                      Start Interview
+                      <ArrowRight size={16} />
+                    </>
+                  )}
+                </button>
+
               )}
             </footer>
           </>
@@ -1782,7 +1860,7 @@ export default function AvailableSimulations({
 } = useAssessment();
 
 
-  const {getUserResumesStored} = useNeeds()
+  const {getUserResumesStored, startInterview} = useNeeds()
 
 
 
@@ -2280,6 +2358,7 @@ export default function AvailableSimulations({
           onClose={() => setSelectedSimulation(null)}
 
           getUserResumesStored={getUserResumesStored}
+          startInterview={startInterview}
 
         />
 

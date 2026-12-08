@@ -216,29 +216,174 @@ export const AssessmentProvider = ({ children }) => {
         return socket;
     };
 
+    
     const sendAnswer = (answer) => {
+        const socket = socketRef.current;
 
-        if (!socketRef.current) {
+        if (!socket || socket.readyState !== WebSocket.OPEN) {
             console.error("WebSocket is not connected");
-            return;
+            return false;
         }
 
-        if (socketRef.current.readyState !== WebSocket.OPEN) {
-            console.error("WebSocket is not open");
-            return;
+        if (!answer || !answer.trim()) {
+            return false;
         }
 
-        socketRef.current.send(
-            JSON.stringify({
-                answer: answer
-            })
-        );
+        const payload = {
+            type: "answer",
+            content: answer.trim(),
+        };
 
-        console.log("Answer sent:", answer);
+        socket.send(JSON.stringify(payload));
+
+        console.log("Answer sent:", payload);
+
+        return true;
     };
 
+
+
+    
+    const startInterviewSession = (interviewId) => {
+        return new Promise((resolve, reject) => {
+            if (!interviewId) {
+                reject(new Error("Interview ID is missing"));
+                return;
+            }
+
+            // Existing socket already connected
+            if (
+                socketRef.current &&
+                socketRef.current.readyState === WebSocket.OPEN
+            ) {
+                resolve(socketRef.current);
+                return;
+            }
+
+            // Existing socket is still connecting
+            if (
+                socketRef.current &&
+                socketRef.current.readyState === WebSocket.CONNECTING
+            ) {
+                const existingSocket = socketRef.current;
+
+                const handleOpen = () => {
+                    cleanup();
+                    resolve(existingSocket);
+                };
+
+                const handleError = () => {
+                    cleanup();
+                    reject(new Error("WebSocket connection failed"));
+                };
+
+                const handleClose = () => {
+                    cleanup();
+                    reject(new Error("WebSocket closed before connecting"));
+                };
+
+                const cleanup = () => {
+                    existingSocket.removeEventListener("open", handleOpen);
+                    existingSocket.removeEventListener("error", handleError);
+                    existingSocket.removeEventListener("close", handleClose);
+                };
+
+                existingSocket.addEventListener("open", handleOpen);
+                existingSocket.addEventListener("error", handleError);
+                existingSocket.addEventListener("close", handleClose);
+
+                return;
+            }
+
+            try {
+                const socketUrl =
+                    `${process.env.NEXT_PUBLIC_SOCKET_MODE === "development"
+                        ? process.env.NEXT_PUBLIC_BACKEND_BASE_URL_SOCKET
+                        : process.env.NEXT_PUBLIC_BACKEND_PROD_URL_SOCKET
+                    }preintel/session/${interviewId}`;
+
+                const socket = new WebSocket(socketUrl);
+
+                socketRef.current = socket;
+
+                socket.onopen = () => {
+                    console.log("WebSocket connected successfully");
+                    resolve(socket);
+                };
+
+                socket.onmessage = (event) => {
+                    try {
+                        const data = JSON.parse(event.data);
+
+                        console.log("Socket Event:", data);
+
+                        if (data.type === "question") {
+                            setCurrentQuestion({
+                                question: data.content,
+                                phase: data.phase,
+                                phase_id: data.phase_id,
+                            });
+                        }
+
+                        if (data.type === "greeting") {
+                            setCurrentQuestion({
+                                message: data.data?.message || "",
+                            });
+                        }
+
+                        if (data.type === "phase_started") {
+                            console.log("Phase started:", data.phase);
+                        }
+
+                        if (data.type === "phase_completed") {
+                            console.log("Phase completed:", data.phase);
+                        }
+
+                        if (data.type === "answer_received") {
+                            console.log(data.message);
+                        }
+
+                        if (data.type === "error") {
+                            console.error("Backend Socket Error:", data.message);
+                        }
+
+                        if (data.type === "interview_completed") {
+                            console.log("Interview completed");
+                        }
+
+                    } catch (error) {
+                        console.error("Socket message parsing error:", error);
+                    }
+                };
+
+                socket.onerror = (error) => {
+                    console.error("WebSocket error:", error);
+                    reject(new Error("WebSocket connection failed"));
+                };
+
+                socket.onclose = (event) => {
+                    console.log(
+                        "WebSocket disconnected:",
+                        event.code,
+                        event.reason
+                    );
+
+                    if (socketRef.current === socket) {
+                        socketRef.current = null;
+                    }
+                };
+
+            } catch (error) {
+                console.error("WebSocket initialization error:", error);
+                reject(error);
+            }
+        });
+    };
+
+
+
     return (
-        <AssessmentContext.Provider value={{sendAnswer, CurrentQuestion, connectInterview, startInterviewAssessment, Loading, AddNewAssessment, getAllCustomAssessments, LoadingMessage, prebuildAssessments,
+        <AssessmentContext.Provider value={{startInterviewSession,sendAnswer, CurrentQuestion, connectInterview, startInterviewAssessment, Loading, AddNewAssessment, getAllCustomAssessments, LoadingMessage, prebuildAssessments,
 FetchPrebuildAssessment,}}>
         {children}
         </AssessmentContext.Provider>

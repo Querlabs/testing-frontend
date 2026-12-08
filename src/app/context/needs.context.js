@@ -2,7 +2,7 @@
 import { createContext, useContext, useState } from "react";
 import axios from 'axios'
 const NeedsContext = createContext();
-
+// import { useRouter } from "next/navigation";
 export const NeedsProvider = ({ children }) => {
 
     const [Loading, setLoading] = useState(false)
@@ -306,11 +306,55 @@ export const NeedsProvider = ({ children }) => {
         }
     };
 
+    const startInterview = async ({resumeId, simulationId}) => {
+        // const router = useRouter();
 
+        try {
+            // if (!selectedResume) {
+            //     return;
+            // }
+
+           const response = await axios.post(
+            `/api/interviews/start`,
+            {
+                resumeId,
+                simulationId,
+            },
+            {
+                withCredentials: true,
+            }
+            );
+
+            if (response.data.success) {
+                const {
+                    candidateId,
+                    preintelResumeId,
+                    preintelJdId,
+                    preintelExperienceId,
+                    informationGathering
+                } = response.data.data;
+
+                return {
+                    success : true,
+                    candidateId,
+                    preintelResumeId,
+                    preintelJdId,
+                    preintelExperienceId,
+                    informationGathering
+                }
+
+            }
+        } catch (error) {
+            console.error(
+            "Start Interview Error:",
+            error.response?.data || error
+            );
+        }
+    };
 
 
     return (
-        <NeedsContext.Provider value={{resumeLoading, JdLoading, ProfileLoading,deleteProfessionalProfiles,saveProfessionalProfiles,getProfessionalProfiles,deleteUserJD, deleteUserResume, Loading,resumesStored, resumes,getUserResumes, uploadResume, getUserResumesStored, uploadJD, getUserJDsStored}}>
+        <NeedsContext.Provider value={{startInterview, resumeLoading, JdLoading, ProfileLoading,deleteProfessionalProfiles,saveProfessionalProfiles,getProfessionalProfiles,deleteUserJD, deleteUserResume, Loading,resumesStored, resumes,getUserResumes, uploadResume, getUserResumesStored, uploadJD, getUserJDsStored}}>
         {children}
         </NeedsContext.Provider>
     );

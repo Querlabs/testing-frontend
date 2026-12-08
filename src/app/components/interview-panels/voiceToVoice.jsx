@@ -1,31 +1,20 @@
+
+
 "use client";
 
-import { useEffect, useState } from "react";
-import {
-  Mic,
-  MicOff,
-  Video,
-  VideoOff,
-  Volume2,
-  VolumeX,
-  MoreHorizontal,
-  PhoneOff,
-  MessageSquare,
-  Users,
-  MonitorUp,
-  ShieldCheck,
-  ChevronDown,
-} from "lucide-react";
-import { useAssessment } from "@/app/context/assessments.context";
+import { useEffect, useRef, useState } from "react";
+import { PhoneOff, Send, Grip, Clock3 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-/* =========================================================
-   DATA
-========================================================= */
+import { useAssessment } from "@/app/context/assessments.context";
+
+/* =========================================
+   INTERVIEW DATA
+========================================= */
 
 const interviewer = {
   name: "Intercrack Engine",
-  role: "AI Interviewer",
   initials: "IE",
+  role: "AI Interviewer",
 };
 
 const candidate = {
@@ -33,699 +22,487 @@ const candidate = {
   initials: "TS",
 };
 
-const questions = [
-  "Can you explain how you would design a scalable URL shortening service?",
-  "How would you handle database scaling for millions of requests?",
-  "What would you do if the service suddenly received 10x traffic?",
-];
+/* =========================================
+   MAIN COMPONENT
+========================================= */
 
-/* =========================================================
-   AVATAR
-========================================================= */
+export default function LiveAIInterview() {
+  const { connectInterview, CurrentQuestion, sendAnswer , startInterviewSession} = useAssessment();
 
-function InitialAvatar({ initials, size = "large", active = false }) {
-  const sizes = {
-    large: "h-28 w-28 text-3xl",
-    medium: "h-20 w-20 text-2xl",
-    small: "h-10 w-10 text-sm",
-  };
+  const searchParams = useSearchParams();
+  const interviewId = searchParams.get("session");
 
-  return (
-    <div
-      className={`relative flex ${sizes[size]} items-center justify-center rounded-full
-      bg-gradient-to-br from-blue-50 to-blue-100
-      font-semibold text-blue-700 ring-1 ring-blue-200`}
-    >
-      {initials}
+  // Answer
+  const [answer, setAnswer] = useState("");
 
-      {active && (
-        <span className="absolute bottom-1 right-1 h-4 w-4 rounded-full border-[3px] border-white bg-emerald-500" />
-      )}
-    </div>
-  );
-}
+  // Timer
+  const [seconds, setSeconds] = useState(60 * 60);
 
-/* =========================================================
-   SPEAKER STATUS
-========================================================= */
+  // Interview states
+  const [showEndModal, setShowEndModal] = useState(false);
+  const [completed, setCompleted] = useState(false);
 
-function SpeakerStatus({ state }) {
-  const config = {
-    "ai-speaking": {
-      label: "Rahul is speaking",
-      dot: "bg-blue-500",
-    },
-    "candidate-ready": {
-      label: "Your turn",
-      dot: "bg-emerald-500",
-    },
-    "candidate-speaking": {
-      label: "You are speaking",
-      dot: "bg-emerald-500",
-    },
-    processing: {
-      label: "Processing response",
-      dot: "bg-amber-500",
-    },
-    "ai-thinking": {
-      label: "Rahul is thinking",
-      dot: "bg-violet-500",
-    },
-  };
+  // Draggable candidate tile
+  const [tilePosition, setTilePosition] = useState({
+    x: 0,
+    y: 0,
+  });
 
-  const current = config[state] || config["ai-speaking"];
+  const [dragging, setDragging] = useState(false);
 
-  return (
-    <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-      <span className={`h-2 w-2 rounded-full ${current.dot}`} />
-      {current.label}
-    </div>
-  );
-}
+  const dragStart = useRef({ x: 0, y: 0 });
+  const tileStart = useRef({ x: 0, y: 0 });
 
-/* =========================================================
-   AUDIO WAVEFORM
-========================================================= */
+  /* =========================================
+     CONNECT INTERVIEW
+  ========================================= */
 
-function AudioWaveform({ active = false }) {
-  return (
-    <div className="flex h-5 items-center gap-[3px]">
-      {[4, 9, 14, 7, 17, 10, 5, 12, 7].map((height, index) => (
-        <span
-          key={index}
-          className={`w-[3px] rounded-full transition-all ${
-            active ? "animate-pulse bg-blue-500" : "bg-slate-300"
-          }`}
-          style={{
-            height: active ? `${height}px` : "4px",
-            animationDelay: `${index * 80}ms`,
-          }}
-        />
-      ))}
-    </div>
-  );
-}
+  useEffect(() => {
+    if (!interviewId) return;
 
-/* =========================================================
-   INTERVIEW HEADER
-========================================================= */
+    startInterviewSession(interviewId);
+  }, [interviewId]);
 
-function InterviewHeader({ seconds }) {
- const minutes = Math.floor(seconds / 60);
+  /* =========================================
+     60 MINUTE TIMER
+  ========================================= */
+
+  useEffect(() => {
+    if (completed) return;
+
+    const timer = setInterval(() => {
+      setSeconds((prev) => {
+        if (prev <= 0) {
+          clearInterval(timer);
+          return 0;
+        }
+
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [completed]);
+
+  const minutes = Math.floor(seconds / 60);
   const remainingSeconds = seconds % 60;
 
-  const [ans, setAns] = useState('');
+  /* =========================================
+     SEND ANSWER
+  ========================================= */
 
-  const { sendAnswer } = useAssessment();
-
+  
   const handleSendAnswer = () => {
-    if (!ans.trim()) return;
+      if (!answer.trim()) return;
 
-    sendAnswer(ans);
+      const sent = sendAnswer(answer.trim());
 
-    setAns("");
+      if (sent) {
+          setAnswer("");
+      }
   };
 
 
-  return (
-    <header className="flex h-[68px] shrink-0 items-center justify-between border-b border-slate-200 bg-white px-5">
-      {/* LEFT */}
-      <div className="flex min-w-0 items-center gap-4">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">
-          AI
-        </div>
+  const handleKeyDown = (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSendAnswer();
+    }
+  };
 
-        <div className="hidden sm:block">
-          <div className="flex items-center gap-2">
-            <h1 className="text-sm font-semibold text-slate-900">
-              Live AI Interview
-            </h1>
+  /* =========================================
+     DRAG TILE
+  ========================================= */
 
-            <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-600">
-              LIVE
-            </span>
+  const handlePointerDown = (e) => {
+    setDragging(true);
+
+    dragStart.current = {
+      x: e.clientX,
+      y: e.clientY,
+    };
+
+    tileStart.current = {
+      ...tilePosition,
+    };
+
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e) => {
+    if (!dragging) return;
+
+    setTilePosition({
+      x: tileStart.current.x + e.clientX - dragStart.current.x,
+      y: tileStart.current.y + e.clientY - dragStart.current.y,
+    });
+  };
+
+  const handlePointerUp = () => {
+    setDragging(false);
+  };
+
+  /* =========================================
+     QUESTION DATA
+  ========================================= */
+
+  const questionText =
+    typeof CurrentQuestion === "string"
+      ? CurrentQuestion
+      : CurrentQuestion?.question ||
+        CurrentQuestion?.message ||
+        "";
+
+  /* =========================================
+     COMPLETED SCREEN
+  ========================================= */
+
+  if (completed) {
+    return (
+      <div className="flex h-dvh items-center justify-center bg-[#080d1b] text-white">
+        <div className="text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 text-2xl text-emerald-400">
+            ✓
           </div>
 
-          <p className="mt-0.5 text-xs text-slate-500">
-            Microsoft · Software Engineer — SDE-1
-          </p>
-          <div className="flex items-center gap-2">
-          <input
-            value={ans}
-            onChange={(e) => setAns(e.target.value)}
-            placeholder="add answer"
-            className="border border-slate-300 rounded px-2 py-1"
-          />
+          <h1 className="text-2xl font-semibold">
+            Interview Completed
+          </h1>
 
-          <button
-            onClick={handleSendAnswer}
-            className="rounded bg-blue-600 px-3 py-1 text-white"
-          >
-            Send Answer
-          </button>
-        </div>
+          <p className="mt-2 text-sm text-slate-400">
+            Your interview session has ended.
+          </p>
         </div>
       </div>
+    );
+  }
 
-      {/* CENTER */}
-      <div className="hidden items-center gap-5 md:flex">
-        <div className="text-center">
-          <p className="text-[10px] uppercase tracking-wide text-slate-400">
-            Interview
-          </p>
-          <p className="text-xs font-semibold text-slate-700">
-            Technical Round
-          </p>
-        </div>
+  /* =========================================
+     MAIN UI
+  ========================================= */
 
-        <div className="h-7 w-px bg-slate-200" />
+  return (
+    <main className="relative flex h-dvh w-full flex-col overflow-hidden bg-[#080d1b] text-white">
 
-        <div className="text-center">
-          <p className="text-[10px] uppercase tracking-wide text-slate-400">
-            Question
-          </p>
-          <p className="text-xs font-semibold text-slate-700">4 of 8</p>
-        </div>
+      {/* =====================================
+          ANIMATIONS
+      ===================================== */}
+
+      <style jsx>{`
+        @keyframes bubbleFloatOne {
+          0%, 100% {
+            transform: translate(0, 0) scale(1);
+          }
+          50% {
+            transform: translate(25px, -35px) scale(1.08);
+          }
+        }
+
+        @keyframes bubbleFloatTwo {
+          0%, 100% {
+            transform: translate(0, 0);
+          }
+          50% {
+            transform: translate(-30px, 25px);
+          }
+        }
+
+        @keyframes bubbleFloatThree {
+          0%, 100% {
+            transform: translateY(0);
+          }
+          50% {
+            transform: translateY(-25px);
+          }
+        }
+
+        .bubble-one {
+          animation: bubbleFloatOne 9s ease-in-out infinite;
+        }
+
+        .bubble-two {
+          animation: bubbleFloatTwo 11s ease-in-out infinite;
+        }
+
+        .bubble-three {
+          animation: bubbleFloatThree 7s ease-in-out infinite;
+        }
+      `}</style>
+
+      {/* =====================================
+          BACKGROUND BUBBLES
+      ===================================== */}
+
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+
+        <div className="bubble-one absolute left-[12%] top-[18%] h-40 w-40 rounded-full bg-blue-500/10 blur-3xl" />
+
+        <div className="bubble-two absolute right-[12%] top-[20%] h-52 w-52 rounded-full bg-violet-500/10 blur-3xl" />
+
+        <div className="bubble-three absolute bottom-[12%] left-[42%] h-48 w-48 rounded-full bg-cyan-500/10 blur-3xl" />
+
+        <div className="bubble-two absolute bottom-[20%] right-[20%] h-32 w-32 rounded-full bg-indigo-500/10 blur-3xl" />
+
       </div>
 
-      {/* RIGHT */}
-      <div className="flex items-center gap-3">
-        <div className="hidden items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 sm:flex">
-          <span className="h-2 w-2 rounded-full bg-emerald-500" />
-          <span className="text-xs font-medium text-slate-600">
+      {/* =====================================
+          HEADER
+      ===================================== */}
+
+      <header className="relative z-20 flex h-[64px] shrink-0 items-center justify-between border-b border-white/10 px-4 sm:px-7">
+
+        {/* Logo / Title */}
+        <div>
+          <h1 className="text-sm font-semibold tracking-wide sm:text-base">
+            Intercracks{" "}
+            <span className="text-blue-400">Interview</span>
+          </h1>
+
+          <p className="hidden text-[11px] text-slate-400 sm:block">
+            Technical Interview Session
+          </p>
+        </div>
+
+        {/* Timer */}
+        <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2">
+
+          <Clock3 className="h-4 w-4 text-blue-300" />
+
+          <span className="font-mono text-sm font-semibold tabular-nums">
+            {String(minutes).padStart(2, "0")}:
+            {String(remainingSeconds).padStart(2, "0")}
+          </span>
+
+          <span className="hidden text-[10px] text-slate-400 sm:inline">
+            remaining
+          </span>
+
+        </div>
+
+        {/* Connection */}
+        <div className="flex items-center gap-2 text-xs text-emerald-400">
+          <span className="h-2 w-2 rounded-full bg-emerald-400" />
+
+          <span className="hidden sm:inline">
             Connected
           </span>
         </div>
 
-        <div className="rounded-lg bg-slate-50 px-3 py-1.5 text-xs font-semibold tabular-nums text-slate-700">
-          {String(minutes).padStart(2, "0")}:
-          {String(remainingSeconds).padStart(2, "0")}
-        </div>
-      </div>
-    </header>
-  );
-}
+      </header>
 
-/* =========================================================
-   CURRENT QUESTION
-========================================================= */
+      {/* =====================================
+          INTERVIEW AREA
+      ===================================== */}
 
-function CurrentQuestion({ question }) {
-  return (
-    <div className="absolute bottom-5 left-5 right-5 rounded-xl border border-white/10 bg-slate-950/85 p-4 backdrop-blur-md">
-      <div className="mb-2 flex items-center gap-2">
-        <span className="rounded-md bg-blue-500/15 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-blue-300">
-          Current question
-        </span>
+      <section className="relative flex min-h-0 flex-1 flex-col items-center justify-center px-4 pb-3 pt-2">
 
-        <span className="text-[10px] text-slate-400">
-          Technical Interview
-        </span>
-      </div>
+        {/* =================================
+            CANDIDATE FLOATING TILE
+        ================================= */}
 
-      <p className="max-w-3xl text-sm font-medium leading-6 text-white sm:text-base">
-        {question.question ? question.question : question.message}
-      </p>
-    </div>
-  );
-}
-
-/* =========================================================
-   INTERVIEWER PANEL
-========================================================= */
-
-function InterviewerPanel({ state, question }) {
-  const isSpeaking = state === "ai-speaking";
-
-  return (
-    <section className="relative flex min-h-0 flex-1 overflow-hidden bg-slate-900">
-      {/* subtle meeting background */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,rgba(59,130,246,0.10),transparent_40%)]" />
-
-      <div className="relative flex w-full flex-col items-center justify-center">
-        <InitialAvatar
-          initials={interviewer.initials}
-          size="large"
-          active={isSpeaking}
-        />
-
-        <div className="mt-5 text-center">
-          <h2 className="text-base font-semibold text-white">
-            {interviewer.name}
-          </h2>
-
-          <p className="mt-1 text-xs text-slate-400">
-            {interviewer.role}
-          </p>
-        </div>
-
-        <div className="mt-4">
-          <SpeakerStatus state={state} />
-        </div>
-
-        <div className="mt-3">
-          <AudioWaveform active={isSpeaking} />
-        </div>
-      </div>
-
-      <CurrentQuestion question={question} />
-
-      {/* name badge */}
-      <div className="absolute left-4 top-4 flex items-center gap-2 rounded-lg bg-black/30 px-3 py-2 backdrop-blur-md">
-        <span className="h-2 w-2 rounded-full bg-blue-400" />
-        <span className="text-xs font-medium text-white">
-          Rahul Mehta
-        </span>
-      </div>
-
-      <div className="absolute right-4 top-4 rounded-md bg-black/30 px-2 py-1 text-[10px] font-medium text-slate-300">
-        AI Interviewer
-      </div>
-    </section>
-  );
-}
-
-/* =========================================================
-   CANDIDATE PANEL
-========================================================= */
-
-function CandidatePanel({ state, cameraOn }) {
-  const candidateSpeaking = state === "candidate-speaking";
-
-  return (
-    <section className="relative flex min-h-0 flex-1 overflow-hidden bg-slate-100">
-      {/* clean Teams-like video background */}
-      <div className="absolute inset-0 bg-gradient-to-br from-slate-100 via-white to-slate-200" />
-
-      <div className="relative flex w-full flex-col items-center justify-center">
-        {cameraOn ? (
-          /*
-            Real webcam feed can be placed here later.
-            For now we intentionally show initials instead of fake person imagery.
-          */
-          <div className="relative">
-            <InitialAvatar
-              initials={candidate.initials}
-              size="large"
-              active={candidateSpeaking}
-            />
-          </div>
-        ) : (
-          <div className="relative">
-            <InitialAvatar
-              initials={candidate.initials}
-              size="large"
-              active={candidateSpeaking}
-            />
-          </div>
-        )}
-
-        <div className="mt-5 text-center">
-          <h2 className="text-base font-semibold text-slate-900">
-            {candidate.name}
-          </h2>
-
-          <p className="mt-1 text-xs text-slate-500">
-            Candidate
-          </p>
-        </div>
-
-        <div className="mt-4 flex items-center gap-2">
-          <SpeakerStatus state={state} />
-
-          {candidateSpeaking && (
-            <AudioWaveform active />
-          )}
-        </div>
-      </div>
-
-      {/* candidate label */}
-      <div className="absolute bottom-4 left-4 flex items-center gap-2 rounded-lg bg-white/90 px-3 py-2 shadow-sm ring-1 ring-slate-200">
-        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-100 text-[10px] font-bold text-blue-700">
-          TS
-        </div>
-
-        <div>
-          <p className="text-xs font-semibold text-slate-800">
-            Tarsem Singh
-          </p>
-
-          <p className="text-[10px] text-slate-500">
-            You
-          </p>
-        </div>
-      </div>
-
-      {/* camera status */}
-      <div className="absolute right-4 top-4 flex items-center gap-2 rounded-lg bg-white/90 px-3 py-2 shadow-sm ring-1 ring-slate-200">
-        {cameraOn ? (
-          <Video className="h-3.5 w-3.5 text-slate-600" />
-        ) : (
-          <VideoOff className="h-3.5 w-3.5 text-slate-500" />
-        )}
-
-        <span className="text-[10px] font-medium text-slate-600">
-          {cameraOn ? "Camera on" : "Camera off"}
-        </span>
-      </div>
-    </section>
-  );
-}
-
-/* =========================================================
-   INTERVIEW ROOM
-========================================================= */
-
-function InterviewRoom({ state, question, cameraOn }) {
-  return (
-    <main className="flex min-h-0 flex-1 flex-col gap-2 bg-slate-200 p-2 md:flex-row">
-      <InterviewerPanel
-        state={state}
-        question={question}
-      />
-
-      <CandidatePanel
-        state={state}
-        cameraOn={cameraOn}
-      />
-    </main>
-  );
-}
-
-/* =========================================================
-   INTERVIEW CONTROLS
-========================================================= */
-
-function ControlButton({
-  children,
-  onClick,
-  active = false,
-  danger = false,
-  label,
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className="group flex flex-col items-center gap-1.5"
-    >
-      <span
-        className={`flex h-11 w-11 items-center justify-center rounded-full transition
-        ${
-          danger
-            ? "bg-red-500 text-white hover:bg-red-600"
-            : active
-            ? "bg-blue-600 text-white hover:bg-blue-700"
-            : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-        }`}
-      >
-        {children}
-      </span>
-
-      <span className="hidden text-[10px] font-medium text-slate-500 sm:block">
-        {label}
-      </span>
-    </button>
-  );
-}
-
-function InterviewControls({
-  state,
-  micOn,
-  setMicOn,
-  cameraOn,
-  setCameraOn,
-  speakerOn,
-  setSpeakerOn,
-  onSpeak,
-  onEnd,
-}) {
-  const candidateSpeaking = state === "candidate-speaking";
-
-  return (
-    <footer className="flex h-[78px] shrink-0 items-center justify-center border-t border-slate-200 bg-white px-4">
-      <div className="flex items-center gap-3 sm:gap-5">
-        <ControlButton
-          label={micOn ? "Mute" : "Unmute"}
-          active={micOn}
-          onClick={() => setMicOn(!micOn)}
-        >
-          {micOn ? (
-            <Mic className="h-5 w-5" />
-          ) : (
-            <MicOff className="h-5 w-5" />
-          )}
-        </ControlButton>
-
-        <ControlButton
-          label={cameraOn ? "Camera" : "Camera off"}
-          active={cameraOn}
-          onClick={() => setCameraOn(!cameraOn)}
-        >
-          {cameraOn ? (
-            <Video className="h-5 w-5" />
-          ) : (
-            <VideoOff className="h-5 w-5" />
-          )}
-        </ControlButton>
-
-        <ControlButton
-          label={speakerOn ? "Speaker" : "Muted"}
-          active={speakerOn}
-          onClick={() => setSpeakerOn(!speakerOn)}
-        >
-          {speakerOn ? (
-            <Volume2 className="h-5 w-5" />
-          ) : (
-            <VolumeX className="h-5 w-5" />
-          )}
-        </ControlButton>
-
-        {/* PRIMARY ACTION */}
-        <button
-          onClick={onSpeak}
-          className={`mx-1 flex h-12 min-w-[110px] items-center justify-center rounded-full px-5 text-xs font-semibold text-white shadow-sm transition ${
-            candidateSpeaking
-              ? "bg-slate-700 hover:bg-slate-800"
-              : "bg-blue-600 hover:bg-blue-700"
+        <div
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          style={{
+            transform: `translate(${tilePosition.x}px, ${tilePosition.y}px)`,
+            touchAction: "none",
+          }}
+          className={`absolute right-5 top-5 z-30 w-[116px] select-none rounded-2xl border border-white/15 bg-[#182239]/90 p-3 shadow-2xl backdrop-blur-xl sm:right-8 sm:top-8 sm:w-[150px] ${
+            dragging ? "cursor-grabbing" : "cursor-grab"
           }`}
         >
-          {candidateSpeaking ? "Finish Answer" : "Speak"}
-        </button>
 
-        <ControlButton
-          label="More"
-          onClick={() => {}}
-        >
-          <MoreHorizontal className="h-5 w-5" />
-        </ControlButton>
+          <div className="mb-2 flex items-center justify-between">
 
-        <ControlButton
-          label="End"
-          danger
-          onClick={onEnd}
-        >
-          <PhoneOff className="h-5 w-5" />
-        </ControlButton>
-      </div>
-    </footer>
-  );
-}
+            <span className="text-[9px] text-slate-400 sm:text-[10px]">
+              You
+            </span>
 
-/* =========================================================
-   END MODAL
-========================================================= */
+            <Grip className="h-3.5 w-3.5 text-slate-500" />
 
-function EndInterviewModal({ onContinue, onEnd }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-red-50 text-red-600">
-          <PhoneOff className="h-5 w-5" />
+          </div>
+
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-blue-400 to-indigo-600 text-base font-semibold shadow-lg sm:h-14 sm:w-14 sm:text-lg">
+            {candidate.initials}
+          </div>
+
+          <p className="mt-2 truncate text-center text-[10px] font-medium sm:text-xs">
+            {candidate.name}
+          </p>
+
         </div>
 
-        <h2 className="mt-4 text-lg font-semibold text-slate-900">
-          End interview?
-        </h2>
+        {/* =================================
+            CENTRAL INTERVIEWER
+        ================================= */}
 
-        <p className="mt-2 text-sm leading-6 text-slate-500">
-          You won't be able to continue this interview session.
-        </p>
+        <div className="relative flex w-full max-w-2xl flex-col items-center">
 
-        <div className="mt-6 flex gap-3">
+          {/* Circle */}
+          <div className="relative flex h-[clamp(170px,30vh,290px)] w-[clamp(170px,30vh,290px)] items-center justify-center">
+
+            {/* Outer rings */}
+            <div className="absolute inset-0 rounded-full border border-blue-400/10" />
+
+            <div className="absolute inset-[10px] rounded-full border border-blue-400/15" />
+
+            <div className="absolute inset-[22px] rounded-full border border-indigo-400/20" />
+
+            {/* Glow */}
+            <div className="absolute inset-[28px] rounded-full bg-blue-500/20 blur-3xl" />
+
+            {/* Main Avatar */}
+            <div className="relative flex h-[68%] w-[68%] items-center justify-center rounded-full border border-blue-300/30 bg-gradient-to-br from-[#263d70] via-[#172b55] to-[#111a35] shadow-[0_0_80px_rgba(59,130,246,0.25)]">
+
+              <div className="absolute inset-2 rounded-full border border-white/10" />
+
+              <span className="text-4xl font-semibold tracking-wide text-white sm:text-5xl">
+                {interviewer.initials}
+              </span>
+
+            </div>
+
+            {/* Decorative dots */}
+            <span className="absolute left-[8%] top-[30%] h-2 w-2 rounded-full bg-blue-300/80 shadow-[0_0_15px_rgba(96,165,250,0.8)]" />
+
+            <span className="absolute right-[8%] top-[55%] h-3 w-3 rounded-full bg-indigo-300/80 shadow-[0_0_18px_rgba(165,180,252,0.8)]" />
+
+            <span className="absolute bottom-[12%] left-[25%] h-2 w-2 rounded-full bg-cyan-300/80" />
+
+          </div>
+
+          {/* Interviewer Name */}
+          <div className="mt-1 text-center">
+
+            <h2 className="text-lg font-semibold sm:text-xl">
+              {interviewer.name}
+            </h2>
+
+            <p className="mt-1 text-xs text-slate-400">
+              {interviewer.role}
+            </p>
+
+          </div>
+
+        </div>
+
+        {/* =================================
+            CURRENT QUESTION
+        ================================= */}
+
+        <div className="relative z-10 mt-5 w-full max-w-2xl rounded-2xl border border-white/10 bg-white/[0.045] px-4 py-3 backdrop-blur-xl sm:mt-6 sm:px-6 sm:py-4">
+
+          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-300">
+            Current Question
+          </p>
+
+          <p className="max-h-[10vh] overflow-y-auto text-sm leading-relaxed text-slate-100 sm:text-base">
+            {questionText || "Waiting for the interview question..."}
+          </p>
+
+        </div>
+
+      </section>
+
+      {/* =====================================
+          ANSWER INPUT FOOTER
+      ===================================== */}
+
+      <footer className="relative z-20 shrink-0 border-t border-white/10 bg-[#0c1425]/95 px-4 py-3 backdrop-blur-xl sm:px-7 sm:py-4">
+
+        <div className="mx-auto flex max-w-3xl items-end gap-2 sm:gap-3">
+
+          {/* Answer input */}
+          <textarea
+            value={answer}
+            onChange={(e) => setAnswer(e.target.value)}
+            onKeyDown={handleKeyDown}
+            rows={1}
+            placeholder="Type your answer here..."
+            className="max-h-24 min-h-[44px] flex-1 resize-none rounded-xl border border-white/10 bg-white/[0.06] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-blue-400/50"
+          />
+
+          {/* Send */}
           <button
-            onClick={onContinue}
-            className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            onClick={handleSendAnswer}
+            disabled={!answer.trim()}
+            aria-label="Send answer"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Continue
+            <Send className="h-4 w-4" />
           </button>
 
+          {/* End */}
           <button
-            onClick={onEnd}
-            className="flex-1 rounded-xl bg-red-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-600"
+            onClick={() => setShowEndModal(true)}
+            className="flex h-11 shrink-0 items-center gap-2 rounded-xl bg-red-500/15 px-3 text-xs font-semibold text-red-300 transition hover:bg-red-500/25 sm:px-4"
           >
-            End Interview
+            <PhoneOff className="h-4 w-4" />
+
+            <span className="hidden sm:inline">
+              End
+            </span>
           </button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
-/* =========================================================
-   COMPLETE
-========================================================= */
-
-function InterviewComplete() {
-  return (
-    <div className="flex h-screen items-center justify-center bg-slate-50 p-6">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50">
-          <ShieldCheck className="h-8 w-8 text-emerald-600" />
         </div>
 
-        <h1 className="mt-5 text-xl font-semibold text-slate-900">
-          Interview Complete
-        </h1>
-
-        <p className="mt-2 text-sm leading-6 text-slate-500">
-          Your interview has been recorded and is now being evaluated.
+        <p className="mx-auto mt-2 max-w-3xl text-[10px] text-slate-500">
+          Press Enter to send · Shift + Enter for a new line
         </p>
 
-        <button
-          onClick={() => alert("Opening interview report...")}
-          className="mt-6 w-full rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700"
-        >
-          View Interview Report
-        </button>
-      </div>
-    </div>
-  );
-}
+      </footer>
 
-/* =========================================================
-   MAIN
-========================================================= */
-
-export default function LiveAIInterview() {
-  const {connectInterview, CurrentQuestion} = useAssessment(); 
-
-  const searchParams = useSearchParams();
-  const interviewId = searchParams.get("interview-id");
-  const [state, setState] = useState("ai-speaking");
-
-  const [micOn, setMicOn] = useState(true);
-  const [cameraOn, setCameraOn] = useState(false);
-  const [speakerOn, setSpeakerOn] = useState(true);
-
-  const [showEndModal, setShowEndModal] = useState(false);
-  const [completed, setCompleted] = useState(false);
-
-  const [seconds, setSeconds] = useState(32 * 60 + 18);
-  const [questionIndex, setQuestionIndex] = useState(0);
-
-  /* TIMER */
-  // useEffect(() => {
-  //   if (completed) return;
-
-  //   const timer = setInterval(() => {
-  //     setSeconds((prev) => (prev > 0 ? prev - 1 : 0));
-  //   }, 1000);
-
-  //   return () => clearInterval(timer);
-  // }, [completed]);
-
-  useEffect(el=>{
-    connectInterview(interviewId)
-  }, [])
-
-  /* MOCK AI INTERVIEW FLOW */
-  // useEffect(() => {
-  //   if (completed) return;
-
-  //   const cycle = [
-  //     ["ai-speaking", 5000],
-  //     ["candidate-ready", 2500],
-  //     ["candidate-speaking", 5000],
-  //     ["processing", 1800],
-  //     ["ai-thinking", 2500],
-  //     ["ai-speaking", 5000],
-  //   ];
-
-  //   let timeout;
-
-  //   const runCycle = (index) => {
-  //     const [nextState, duration] = cycle[index];
-
-  //     setState(nextState);
-
-  //     timeout = setTimeout(() => {
-  //       const nextIndex = (index + 1) % cycle.length;
-
-  //       if (nextIndex === 0) {
-  //         setQuestionIndex((prev) =>
-  //           Math.min(prev + 1, questions.length - 1)
-  //         );
-  //       }
-
-  //       runCycle(nextIndex);
-  //     }, duration);
-  //   };
-
-  //   runCycle(0);
-
-  //   return () => clearTimeout(timeout);
-  // }, [completed]);
-
-  const handleSpeak = () => {
-    if (state === "candidate-speaking") {
-      setState("processing");
-
-      setTimeout(() => {
-        setState("ai-thinking");
-
-        setTimeout(() => {
-          setState("ai-speaking");
-        }, 2200);
-      }, 1200);
-
-      return;
-    }
-
-    setState("candidate-speaking");
-  };
-
-  if (completed) {
-    return <InterviewComplete />;
-  }
-
-  return (
-    <div className="flex h-screen w-full flex-col overflow-hidden bg-slate-200">
-      <InterviewHeader seconds={seconds} />
-
-      <InterviewRoom
-        state={state}
-        question={CurrentQuestion}
-        cameraOn={cameraOn}
-      />
-
-      <InterviewControls
-        state={state}
-        micOn={micOn}
-        setMicOn={setMicOn}
-        cameraOn={cameraOn}
-        setCameraOn={setCameraOn}
-        speakerOn={speakerOn}
-        setSpeakerOn={setSpeakerOn}
-        onSpeak={handleSpeak}
-        onEnd={() => setShowEndModal(true)}
-      />
+      {/* =====================================
+          END INTERVIEW MODAL
+      ===================================== */}
 
       {showEndModal && (
-        <EndInterviewModal
-          onContinue={() => setShowEndModal(false)}
-          onEnd={() => setCompleted(true)}
-        />
+
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+
+          <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#151f34] p-6 shadow-2xl">
+
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-red-500/15 text-red-400">
+              <PhoneOff className="h-5 w-5" />
+            </div>
+
+            <h2 className="mt-4 text-lg font-semibold text-white">
+              End interview?
+            </h2>
+
+            <p className="mt-2 text-sm leading-6 text-slate-400">
+              Are you sure you want to end this interview session?
+            </p>
+
+            <div className="mt-6 flex gap-3">
+
+              <button
+                onClick={() => setShowEndModal(false)}
+                className="flex-1 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-300 hover:bg-white/5"
+              >
+                Continue
+              </button>
+
+              <button
+                onClick={() => {
+                  setShowEndModal(false);
+                  setCompleted(true);
+                }}
+                className="flex-1 rounded-xl bg-red-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-600"
+              >
+                End Interview
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
       )}
-    </div>
+
+    </main>
   );
 }
