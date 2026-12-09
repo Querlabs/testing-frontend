@@ -390,7 +390,8 @@ export const AssessmentProvider = ({ children }) => {
                                 phase_id: data.phase_id,
                             });
 
-                            playQuestionAudio(data.content); // NEW
+                            // TTS gets speech-optimized text
+                            playQuestionAudio(data.speech_text || data.content);
                         }
 
                         if (data.type === "greeting") {
