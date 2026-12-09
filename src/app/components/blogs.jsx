@@ -906,7 +906,7 @@ export default function BlogsPage() {
   return (
     <main className="min-h-screen overflow-hidden bg-white text-slate-900">
       {/* Editorial intro */}
-      <TopNav/>
+      {/* <TopNav/> */}
       <section className="relative">
         <div className="pointer-events-none absolute -right-16 -top-28 h-72 w-72 rounded-full border-[35px] border-blue-50/80" />
 
